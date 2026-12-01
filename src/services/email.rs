@@ -29,6 +29,21 @@ impl EmailService {
             include_str!("../../templates/reset_password.html"),
         )
         .expect("valid reset password template");
+        env.add_template(
+            "support_ticket_admin.html",
+            include_str!("../../templates/support_ticket_admin.html"),
+        )
+        .expect("valid support ticket admin template");
+        env.add_template(
+            "support_reply.html",
+            include_str!("../../templates/support_reply.html"),
+        )
+        .expect("valid support reply template");
+        env.add_template(
+            "announcement.html",
+            include_str!("../../templates/announcement.html"),
+        )
+        .expect("valid announcement template");
 
         Self {
             client: Client::new(),
@@ -75,6 +90,62 @@ impl EmailService {
             context! { reset_link => reset_link, expires_in_minutes => expires_in_minutes },
         )?;
         let html = self.render_base("Reset your password", to_name, &content)?;
+        self.send(to_email, to_name, subject, &html).await
+    }
+
+    pub async fn send_support_ticket_admin_email(
+        &self,
+        to_email: &str,
+        to_name: &str,
+        subject: &str,
+        requester_name: &str,
+        requester_email: &str,
+        message: &str,
+    ) -> Result<(), AppError> {
+        let email_subject = format!("New support ticket: {subject}");
+        let content = self.render(
+            "support_ticket_admin.html",
+            context! {
+                subject => subject,
+                requester_name => requester_name,
+                requester_email => requester_email,
+                message => message,
+            },
+        )?;
+        let html = self.render_base("New support ticket", to_name, &content)?;
+        self.send(to_email, to_name, &email_subject, &html).await
+    }
+
+    pub async fn send_support_reply_email(
+        &self,
+        to_email: &str,
+        to_name: &str,
+        subject: &str,
+        reply: &str,
+    ) -> Result<(), AppError> {
+        let email_subject = format!("Re: {subject}");
+        let content = self.render(
+            "support_reply.html",
+            context! { subject => subject, reply => reply },
+        )?;
+        let html = self.render_base("Support ticket update", to_name, &content)?;
+        self.send(to_email, to_name, &email_subject, &html).await
+    }
+
+    pub async fn send_announcement_email(
+        &self,
+        to_email: &str,
+        to_name: &str,
+        subject: &str,
+        title: &str,
+        message: &str,
+        cta_link: Option<&str>,
+    ) -> Result<(), AppError> {
+        let content = self.render(
+            "announcement.html",
+            context! { message => message, cta_link => cta_link },
+        )?;
+        let html = self.render_base(title, to_name, &content)?;
         self.send(to_email, to_name, subject, &html).await
     }
 

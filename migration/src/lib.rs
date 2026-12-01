@@ -6,6 +6,8 @@ mod m20260525_000003_create_refresh_tokens_table;
 mod m20260525_000004_create_password_reset_tokens_table;
 mod m20260525_000005_add_referral_code_to_users;
 mod m20260525_000006_create_notifications_table;
+mod m20260525_000007_create_support_tables;
+mod m20260525_000008_create_broadcast_tables;
 
 pub struct Migrator;
 
@@ -19,6 +21,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20260525_000004_create_password_reset_tokens_table::Migration),
             Box::new(m20260525_000005_add_referral_code_to_users::Migration),
             Box::new(m20260525_000006_create_notifications_table::Migration),
+            Box::new(m20260525_000007_create_support_tables::Migration),
+            Box::new(m20260525_000008_create_broadcast_tables::Migration),
         ]
     }
 }

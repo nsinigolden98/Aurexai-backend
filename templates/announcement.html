@@ -1,0 +1,7 @@
+<p style="margin:0 0 16px;color:#374151;font-size:16px;line-height:24px;white-space:pre-wrap;">{{ message }}</p>
+{% if cta_link %}
+<div style="margin:28px 0;text-align:center;">
+  <a href="{{ cta_link }}" style="display:inline-block;padding:14px 24px;background:#111827;color:#FFFFFF;text-decoration:none;border-radius:10px;font-weight:600;font-size:15px;">Learn more</a>
+</div>
+<p style="margin:0;color:#6B7280;font-size:13px;line-height:20px;word-break:break-all;">If the button doesn’t work, copy and paste this link into your browser:<br><a href="{{ cta_link }}" style="color:#2563EB;text-decoration:none;">{{ cta_link }}</a></p>
+{% endif %}

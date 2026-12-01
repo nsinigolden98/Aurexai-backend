@@ -23,6 +23,23 @@ impl FromRequestParts<AppState> for CurrentUser {
     }
 }
 
+pub struct StrictAdminUser(pub user::Model);
+
+impl FromRequestParts<AppState> for StrictAdminUser {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let CurrentUser(user) = CurrentUser::from_request_parts(parts, state).await?;
+        if !user.is_admin {
+            return Err(AppError::forbidden("Admin access required"));
+        }
+        Ok(StrictAdminUser(user))
+    }
+}
+
 pub struct AdminUser(pub user::Model);
 
 impl FromRequestParts<AppState> for AdminUser {

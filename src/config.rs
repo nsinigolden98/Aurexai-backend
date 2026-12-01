@@ -24,6 +24,7 @@ pub struct Config {
     pub brevo_api_key: String,
     pub brevo_sender_email: String,
     pub brevo_sender_name: String,
+    pub support_email: Option<String>,
 
     pub google_client_id: String,
 
@@ -71,6 +72,7 @@ impl Config {
             env::var("BREVO_SENDER_EMAIL").unwrap_or_else(|_| "no-reply@example.com".to_string());
         let brevo_sender_name =
             env::var("BREVO_SENDER_NAME").unwrap_or_else(|_| "Aurexai".to_string());
+        let support_email = env::var("SUPPORT_EMAIL").ok().filter(|v| !v.is_empty());
 
         let google_client_id = env::var("GOOGLE_CLIENT_ID").unwrap_or_default();
 
@@ -98,6 +100,7 @@ impl Config {
             brevo_api_key,
             brevo_sender_email,
             brevo_sender_name,
+            support_email,
             google_client_id,
             reset_token_ttl_minutes,
             otp_ttl_minutes,

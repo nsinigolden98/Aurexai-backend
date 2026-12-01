@@ -15,10 +15,15 @@ use crate::{
     services::notification::NotificationService,
 };
 
+pub mod broadcasts;
+pub mod support;
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/users/", get(list_users))
         .route("/users/{id}/", get(get_user).patch(update_user))
+        .nest("/support/", support::router())
+        .nest("/broadcasts/", broadcasts::router())
 }
 
 fn to_admin_user_response(user: &user::Model) -> AdminUserResponse {

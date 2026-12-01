@@ -1,5 +1,9 @@
+pub mod broadcast;
+pub mod broadcast_delivery;
 pub mod notification;
 pub mod otp;
 pub mod password_reset_token;
 pub mod refresh_token;
+pub mod support_message;
+pub mod support_ticket;
 pub mod user;
