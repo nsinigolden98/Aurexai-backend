@@ -3,5 +3,7 @@ pub mod auth;
 pub mod broadcast;
 pub mod economic_calendar;
 pub mod notification;
+pub mod price_alert;
+pub mod risk_management;
 pub mod support;
 pub mod trading_journal;

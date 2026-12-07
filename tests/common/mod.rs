@@ -52,6 +52,7 @@ pub fn test_config(database_url: String) -> Config {
         google_client_id: "".to_string(),
         finnhub_api_key: None,
         finnhub_api_base_url: "https://finnhub.io/api/v1".to_string(),
+        finnhub_websocket_url: "wss://ws.finnhub.io".to_string(),
         economic_calendar_cache_ttl_seconds: 60,
         economic_calendar_max_stale_seconds: 300,
         reset_token_ttl_minutes: 30,
@@ -85,6 +86,7 @@ pub async fn setup() -> Option<(axum::Router, sea_orm::DatabaseConnection)> {
         email_service: EmailService::new(&config),
         notification_manager: aurexai_backend::services::notification::NotificationManager::new(),
         economic_calendar_service: EconomicCalendarService::new(&config),
+        price_alert_monitor: aurexai_backend::services::price_alert_monitor::PriceAlertMonitorHandle::noop(),
     };
 
     Some((create_router(state), db))

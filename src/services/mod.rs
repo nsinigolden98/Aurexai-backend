@@ -5,5 +5,8 @@ pub mod email;
 pub mod google;
 pub mod notification;
 pub mod otp;
+pub mod price_alert;
+pub mod price_alert_monitor;
+pub mod risk_management;
 pub mod support;
 pub mod trading_journal;

@@ -4,6 +4,8 @@ pub mod notification;
 pub mod otp;
 pub mod password_reset_token;
 pub mod refresh_token;
+pub mod price_alert;
+pub mod risk_management;
 pub mod support_message;
 pub mod support_ticket;
 pub mod trading_journal_entry;

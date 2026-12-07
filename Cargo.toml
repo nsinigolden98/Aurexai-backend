@@ -26,6 +26,8 @@ thiserror = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 minijinja = { version = "2", features = ["loader"] }
 futures = "0.3"
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-native-roots"] }
+url = "2"
 chrono = { version = "0.4", features = ["serde"] }
 utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
 utoipa-swagger-ui = { version = "9", features = ["axum"] }
@@ -42,6 +44,5 @@ sha2 = "0.10"
 base64 = "0.22"
 axum-extra = { version = "0.10", features = ["cookie"] }
 time = "0.3"
-url = "2"
 validator = { version = "0.21", features = ["derive"] }
 async-trait = "0.1"

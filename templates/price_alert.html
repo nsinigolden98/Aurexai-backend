@@ -1,0 +1,20 @@
+<p>Your price alert was triggered.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-collapse:collapse;">
+  <tr>
+    <td style="padding:8px 0;color:#6b7280;">Instrument</td>
+    <td style="padding:8px 0;font-weight:600;color:#111827;">{{ instrument }}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 0;color:#6b7280;">Condition</td>
+    <td style="padding:8px 0;color:#111827;">{{ condition }}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 0;color:#6b7280;">Target price</td>
+    <td style="padding:8px 0;color:#111827;">{{ target_price }}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 0;color:#6b7280;">Current price</td>
+    <td style="padding:8px 0;font-weight:600;color:#111827;">{{ current_price }}</td>
+  </tr>
+</table>
+<p style="color:#6b7280;font-size:14px;">This alert has been disabled after triggering. You can re-enable it from your dashboard to arm it again.</p>

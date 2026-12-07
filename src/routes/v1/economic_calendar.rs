@@ -17,7 +17,7 @@ pub fn router() -> Router<AppState> {
 
 #[utoipa::path(
     get,
-    path = "/api/v1/economic-calendar/",
+    path = "/api/v1/analysis/economic-calendar/",
     tag = "Economic Calendar",
     params(EconomicCalendarQuery),
     responses(

@@ -9,6 +9,8 @@ mod m20260525_000006_create_notifications_table;
 mod m20260525_000007_create_support_tables;
 mod m20260525_000008_create_broadcast_tables;
 mod m20260525_000009_create_trading_journal_entries_table;
+mod m20260525_000010_create_risk_management_table;
+mod m20260525_000011_create_price_alerts_table;
 
 pub struct Migrator;
 
@@ -25,6 +27,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20260525_000007_create_support_tables::Migration),
             Box::new(m20260525_000008_create_broadcast_tables::Migration),
             Box::new(m20260525_000009_create_trading_journal_entries_table::Migration),
+            Box::new(m20260525_000010_create_risk_management_table::Migration),
+            Box::new(m20260525_000011_create_price_alerts_table::Migration),
         ]
     }
 }

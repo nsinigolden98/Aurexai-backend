@@ -26,7 +26,7 @@ pub fn router() -> Router<AppState> {
 
 #[utoipa::path(
     post,
-    path = "/api/v1/trading-journal/",
+    path = "/api/v1/analysis/trading-journal/",
     tag = "Trading Journal",
     request_body = CreateTradingJournalEntryRequest,
     responses(
@@ -47,7 +47,7 @@ pub async fn create(
 
 #[utoipa::path(
     get,
-    path = "/api/v1/trading-journal/",
+    path = "/api/v1/analysis/trading-journal/",
     tag = "Trading Journal",
     params(
         ("page" = Option<u64>, Query, description = "Page number (default: 1)"),
@@ -75,7 +75,7 @@ pub async fn list(
 
 #[utoipa::path(
     get,
-    path = "/api/v1/trading-journal/{id}/",
+    path = "/api/v1/analysis/trading-journal/{id}/",
     tag = "Trading Journal",
     params(("id" = Uuid, Path, description = "Entry ID")),
     responses(
@@ -94,7 +94,7 @@ pub async fn detail(
 
 #[utoipa::path(
     delete,
-    path = "/api/v1/trading-journal/{id}/",
+    path = "/api/v1/analysis/trading-journal/{id}/",
     tag = "Trading Journal",
     params(("id" = Uuid, Path, description = "Entry ID")),
     responses(

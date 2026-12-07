@@ -46,12 +46,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let notification_manager = services::notification::NotificationManager::new();
     let economic_calendar_service =
         services::economic_calendar::EconomicCalendarService::new(&config);
+    let config = Arc::new(config);
+    let price_alert_monitor = services::price_alert_monitor::spawn(
+        db.clone(),
+        config.clone(),
+        email_service.clone(),
+        notification_manager.clone(),
+    );
     let state = AppState {
         db,
-        config: Arc::new(config.clone()),
+        config: config.clone(),
         email_service,
         notification_manager,
         economic_calendar_service,
+        price_alert_monitor,
     };
 
     let app = aurexai_backend::app::create_router(state);

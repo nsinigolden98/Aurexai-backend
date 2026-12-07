@@ -21,7 +21,7 @@ async fn create_entry(
 ) -> axum::http::StatusCode {
     let req = Request::builder()
         .method("POST")
-        .uri("/api/v1/trading-journal/")
+        .uri("/api/v1/analysis/trading-journal/")
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::COOKIE, cookie)
         .header("x-csrf-token", csrf)
@@ -45,7 +45,7 @@ async fn trading_journal_create_list_detail_delete() {
     // Create
     let req = Request::builder()
         .method("POST")
-        .uri("/api/v1/trading-journal/")
+        .uri("/api/v1/analysis/trading-journal/")
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::COOKIE, &user_cookie)
         .header("x-csrf-token", &user_csrf)
@@ -94,7 +94,7 @@ async fn trading_journal_create_list_detail_delete() {
     // List with pagination
     let req = Request::builder()
         .method("GET")
-        .uri("/api/v1/trading-journal/?page=1&per_page=1")
+        .uri("/api/v1/analysis/trading-journal/?page=1&per_page=1")
         .header(header::COOKIE, &user_cookie)
         .body(Body::empty())
         .unwrap();
@@ -109,7 +109,7 @@ async fn trading_journal_create_list_detail_delete() {
     // Detail
     let req = Request::builder()
         .method("GET")
-        .uri(format!("/api/v1/trading-journal/{entry_id}/"))
+        .uri(format!("/api/v1/analysis/trading-journal/{entry_id}/"))
         .header(header::COOKIE, &user_cookie)
         .body(Body::empty())
         .unwrap();
@@ -119,7 +119,7 @@ async fn trading_journal_create_list_detail_delete() {
     // Other user cannot read or delete
     let req = Request::builder()
         .method("GET")
-        .uri(format!("/api/v1/trading-journal/{entry_id}/"))
+        .uri(format!("/api/v1/analysis/trading-journal/{entry_id}/"))
         .header(header::COOKIE, &other_cookie)
         .body(Body::empty())
         .unwrap();
@@ -130,7 +130,7 @@ async fn trading_journal_create_list_detail_delete() {
 
     let req = Request::builder()
         .method("DELETE")
-        .uri(format!("/api/v1/trading-journal/{entry_id}/"))
+        .uri(format!("/api/v1/analysis/trading-journal/{entry_id}/"))
         .header(header::COOKIE, &other_cookie)
         .header("x-csrf-token", &other_csrf)
         .body(Body::empty())
@@ -177,7 +177,7 @@ async fn trading_journal_create_list_detail_delete() {
     // Delete
     let req = Request::builder()
         .method("DELETE")
-        .uri(format!("/api/v1/trading-journal/{entry_id}/"))
+        .uri(format!("/api/v1/analysis/trading-journal/{entry_id}/"))
         .header(header::COOKIE, &user_cookie)
         .header("x-csrf-token", &user_csrf)
         .body(Body::empty())
@@ -187,7 +187,7 @@ async fn trading_journal_create_list_detail_delete() {
 
     let req = Request::builder()
         .method("GET")
-        .uri(format!("/api/v1/trading-journal/{entry_id}/"))
+        .uri(format!("/api/v1/analysis/trading-journal/{entry_id}/"))
         .header(header::COOKIE, &user_cookie)
         .body(Body::empty())
         .unwrap();

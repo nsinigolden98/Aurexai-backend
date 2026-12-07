@@ -22,7 +22,7 @@ use crate::{
     routes,
     services::{
         economic_calendar::EconomicCalendarService, email::EmailService,
-        notification::NotificationManager,
+        notification::NotificationManager, price_alert_monitor::PriceAlertMonitorHandle,
     },
 };
 
@@ -33,6 +33,7 @@ pub struct AppState {
     pub email_service: EmailService,
     pub notification_manager: NotificationManager,
     pub economic_calendar_service: EconomicCalendarService,
+    pub price_alert_monitor: PriceAlertMonitorHandle,
 }
 
 #[derive(OpenApi)]
@@ -74,6 +75,14 @@ pub struct AppState {
         crate::routes::v1::trading_journal::detail,
         crate::routes::v1::trading_journal::delete,
         crate::routes::v1::economic_calendar::get_economic_calendar,
+        crate::routes::v1::risk_management::get_settings,
+        crate::routes::v1::risk_management::create_settings,
+        crate::routes::v1::risk_management::update_settings,
+        crate::routes::v1::risk_management::delete_settings,
+        crate::routes::v1::price_alert::list,
+        crate::routes::v1::price_alert::create,
+        crate::routes::v1::price_alert::update_enable,
+        crate::routes::v1::price_alert::delete,
     ),
     components(schemas(
         ErrorResponse,
@@ -117,6 +126,14 @@ pub struct AppState {
         crate::serializer::economic_calendar::EconomicCalendarEvent,
         crate::serializer::economic_calendar::CountryMetadata,
         crate::serializer::economic_calendar::EconomicCalendarResponse,
+        crate::serializer::risk_management::CreateRiskManagementRequest,
+        crate::serializer::risk_management::UpdateRiskManagementRequest,
+        crate::serializer::risk_management::RiskManagementResponse,
+        crate::serializer::price_alert::PriceAlertCondition,
+        crate::serializer::price_alert::CreatePriceAlertRequest,
+        crate::serializer::price_alert::UpdatePriceAlertRequest,
+        crate::serializer::price_alert::PriceAlertResponse,
+        crate::serializer::price_alert::PriceAlertListResponse,
     )),
     tags(
         (name = "Health", description = "Health check endpoints"),
@@ -125,6 +142,8 @@ pub struct AppState {
         (name = "Support", description = "Support ticket endpoints for authenticated users"),
         (name = "Trading Journal", description = "Create, list, view, and delete personal trading journal entries"),
         (name = "Economic Calendar", description = "Authenticated economic calendar proxy backed by Finnhub. The frontend must call this backend endpoint (not Finnhub directly) because the Finnhub API key is server-side only. Supports `from`/`to` (YYYY-MM-DD), defaults to request UTC date minus 1 calendar month through plus 1 calendar month when omitted, and optional local filters: `country` (alpha-2), `event` (case-insensitive contains), `impact` (exact). When `country` is supplied, response includes `country_metadata` for the selected country."),
+        (name = "Risk Management", description = "Per-user risk management settings (singleton). Percentages are stored as PostgreSQL NUMERIC and represented as decimal numbers where 1.5 means 1.5%. Supports create, read, partial update, and delete."),
+        (name = "Price Alert", description = "Per-user price alerts backed by Finnhub real-time WebSocket prices. Conditions: `price-rises-above` (triggers when price >= target) and `price-falls-below` (triggers when price <= target). Alerts are one-shot: on trigger the alert is disabled (`enable=false`) and `triggered_at` is set; PATCH `enable=true` re-arms it. Notifications are delivered as in-app + WebSocket notifications and email."),
         (name = "Notifications", description = "In-app notifications and WebSocket stream. Connect to /api/v1/notifications/ws/ with an authenticated browser/session cookie; the server pushes JSON notification objects as text frames.")
     )
 )]

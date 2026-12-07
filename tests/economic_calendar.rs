@@ -129,6 +129,7 @@ fn test_config(database_url: String, finnhub_base_url: String) -> Config {
         google_client_id: "".to_string(),
         finnhub_api_key: Some("test-key".to_string()),
         finnhub_api_base_url: finnhub_base_url,
+        finnhub_websocket_url: "wss://ws.finnhub.io".to_string(),
         economic_calendar_cache_ttl_seconds: 60,
         economic_calendar_max_stale_seconds: 300,
         reset_token_ttl_minutes: 30,
@@ -168,6 +169,8 @@ async fn setup() -> Option<(axum::Router, sea_orm::DatabaseConnection)> {
         email_service: EmailService::new(&config),
         notification_manager: NotificationManager::new(),
         economic_calendar_service: EconomicCalendarService::new(&config),
+        price_alert_monitor:
+            aurexai_backend::services::price_alert_monitor::PriceAlertMonitorHandle::noop(),
     };
 
     Some((create_router(state), db))
@@ -182,7 +185,7 @@ async fn economic_calendar_requires_auth() {
 
     let req = Request::builder()
         .method("GET")
-        .uri("/api/v1/economic-calendar/?from=2026-12-01&to=2026-12-31")
+        .uri("/api/v1/analysis/economic-calendar/?from=2026-12-01&to=2026-12-31")
         .body(Body::empty())
         .unwrap();
     let res = app.oneshot(req).await.unwrap();
@@ -202,7 +205,7 @@ async fn economic_calendar_returns_events_and_filters_by_country() {
     // explicit range
     let req = Request::builder()
         .method("GET")
-        .uri("/api/v1/economic-calendar/?from=2026-12-01&to=2026-12-31")
+        .uri("/api/v1/analysis/economic-calendar/?from=2026-12-01&to=2026-12-31")
         .header(header::COOKIE, &cookie)
         .body(Body::empty())
         .unwrap();
@@ -217,7 +220,7 @@ async fn economic_calendar_returns_events_and_filters_by_country() {
     // country filter + metadata
     let req = Request::builder()
         .method("GET")
-        .uri("/api/v1/economic-calendar/?from=2026-12-01&to=2026-12-31&country=us&impact=high&event=consumer")
+        .uri("/api/v1/analysis/economic-calendar/?from=2026-12-01&to=2026-12-31&country=us&impact=high&event=consumer")
         .header(header::COOKIE, &cookie)
         .body(Body::empty())
         .unwrap();
@@ -234,7 +237,7 @@ async fn economic_calendar_returns_events_and_filters_by_country() {
     // invalid date
     let req = Request::builder()
         .method("GET")
-        .uri("/api/v1/economic-calendar/?from=bad-date&to=2026-12-31")
+        .uri("/api/v1/analysis/economic-calendar/?from=bad-date&to=2026-12-31")
         .header(header::COOKIE, &cookie)
         .body(Body::empty())
         .unwrap();

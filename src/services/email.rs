@@ -44,6 +44,11 @@ impl EmailService {
             include_str!("../../templates/announcement.html"),
         )
         .expect("valid announcement template");
+        env.add_template(
+            "price_alert.html",
+            include_str!("../../templates/price_alert.html"),
+        )
+        .expect("valid price alert template");
 
         Self {
             client: Client::new(),
@@ -147,6 +152,29 @@ impl EmailService {
         )?;
         let html = self.render_base(title, to_name, &content)?;
         self.send(to_email, to_name, subject, &html).await
+    }
+
+    pub async fn send_price_alert_email(
+        &self,
+        to_email: &str,
+        to_name: &str,
+        instrument: &str,
+        condition: &str,
+        target_price: &str,
+        current_price: &str,
+    ) -> Result<(), AppError> {
+        let subject = format!("Price alert triggered: {instrument}");
+        let content = self.render(
+            "price_alert.html",
+            context! {
+                instrument => instrument,
+                condition => condition,
+                target_price => target_price,
+                current_price => current_price,
+            },
+        )?;
+        let html = self.render_base("Price alert triggered", to_name, &content)?;
+        self.send(to_email, to_name, &subject, &html).await
     }
 
     fn render_base(&self, title: &str, name: &str, content: &str) -> Result<String, AppError> {
