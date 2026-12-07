@@ -65,6 +65,10 @@ pub struct AppState {
         crate::routes::v1::admin::broadcasts::list,
         crate::routes::v1::admin::broadcasts::get_broadcast,
         crate::routes::v1::admin::broadcasts::list_deliveries,
+        crate::routes::v1::trading_journal::create,
+        crate::routes::v1::trading_journal::list,
+        crate::routes::v1::trading_journal::detail,
+        crate::routes::v1::trading_journal::delete,
     ),
     components(schemas(
         ErrorResponse,
@@ -101,12 +105,17 @@ pub struct AppState {
         crate::serializer::broadcast::BroadcastDeliveryResponse,
         crate::serializer::broadcast::BroadcastDeliveryListResponse,
         crate::serializer::broadcast::BroadcastAcceptedResponse,
+        crate::serializer::trading_journal::CreateTradingJournalEntryRequest,
+        crate::serializer::trading_journal::TradingJournalQuery,
+        crate::serializer::trading_journal::TradingJournalEntryResponse,
+        crate::serializer::trading_journal::TradingJournalListResponse,
     )),
     tags(
         (name = "Health", description = "Health check endpoints"),
         (name = "Auth", description = "Authentication endpoints"),
         (name = "Admin", description = "Admin endpoints including support tickets and broadcasts"),
         (name = "Support", description = "Support ticket endpoints for authenticated users"),
+        (name = "Trading Journal", description = "Create, list, view, and delete personal trading journal entries"),
         (name = "Notifications", description = "In-app notifications and WebSocket stream. Connect to /api/v1/notifications/ws/ with an authenticated browser/session cookie; the server pushes JSON notification objects as text frames.")
     )
 )]

@@ -79,6 +79,7 @@ pub async fn limit_sensitive_auth(req: Request, next: Next) -> Response {
             | "/api/v1/auth/reset-password/"
             | "/api/v1/auth/google/"
             | "/api/v1/support/"
+            | "/api/v1/trading-journal/"
     );
 
     if !sensitive {

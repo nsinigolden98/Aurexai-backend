@@ -6,6 +6,7 @@ pub mod admin;
 pub mod auth;
 pub mod notifications;
 pub mod support;
+pub mod trading_journal;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -13,4 +14,5 @@ pub fn router() -> Router<AppState> {
         .nest("/admin", admin::router())
         .nest("/notifications/", notifications::router())
         .nest("/support/", support::router())
+        .nest("/trading-journal/", trading_journal::router())
 }

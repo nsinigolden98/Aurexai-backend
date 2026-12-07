@@ -5,3 +5,4 @@ pub mod google;
 pub mod notification;
 pub mod otp;
 pub mod support;
+pub mod trading_journal;

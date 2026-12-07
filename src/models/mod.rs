@@ -6,4 +6,5 @@ pub mod password_reset_token;
 pub mod refresh_token;
 pub mod support_message;
 pub mod support_ticket;
+pub mod trading_journal_entry;
 pub mod user;

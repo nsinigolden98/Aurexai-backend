@@ -175,6 +175,7 @@ dependencies = [
  "minijinja",
  "rand 0.8.8",
  "reqwest",
+ "rust_decimal",
  "sea-orm",
  "sea-orm-migration",
  "serde",
