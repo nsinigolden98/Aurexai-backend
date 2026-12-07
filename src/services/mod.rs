@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod broadcast;
+pub mod economic_calendar;
 pub mod email;
 pub mod google;
 pub mod notification;

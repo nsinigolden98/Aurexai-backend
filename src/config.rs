@@ -28,6 +28,11 @@ pub struct Config {
 
     pub google_client_id: String,
 
+    pub finnhub_api_key: Option<String>,
+    pub finnhub_api_base_url: String,
+    pub economic_calendar_cache_ttl_seconds: u64,
+    pub economic_calendar_max_stale_seconds: u64,
+
     pub reset_token_ttl_minutes: i64,
     pub otp_ttl_minutes: i64,
     pub otp_resend_cooldown_seconds: i64,
@@ -76,6 +81,14 @@ impl Config {
 
         let google_client_id = env::var("GOOGLE_CLIENT_ID").unwrap_or_default();
 
+        let finnhub_api_key = env::var("FINNHUB_API_KEY").ok().filter(|v| !v.is_empty());
+        let finnhub_api_base_url = env::var("FINNHUB_API_BASE_URL")
+            .unwrap_or_else(|_| "https://finnhub.io/api/v1".to_string());
+        let economic_calendar_cache_ttl_seconds =
+            env_u64("ECONOMIC_CALENDAR_CACHE_TTL_SECONDS", 60)?;
+        let economic_calendar_max_stale_seconds =
+            env_u64("ECONOMIC_CALENDAR_MAX_STALE_SECONDS", 300)?;
+
         let reset_token_ttl_minutes = env_i64("RESET_TOKEN_TTL_MINUTES", 30)?;
         let otp_ttl_minutes = env_i64("OTP_TTL_MINUTES", 10)?;
         let otp_resend_cooldown_seconds = env_i64("OTP_RESEND_COOLDOWN_SECONDS", 60)?;
@@ -102,6 +115,10 @@ impl Config {
             brevo_sender_name,
             support_email,
             google_client_id,
+            finnhub_api_key,
+            finnhub_api_base_url,
+            economic_calendar_cache_ttl_seconds,
+            economic_calendar_max_stale_seconds,
             reset_token_ttl_minutes,
             otp_ttl_minutes,
             otp_resend_cooldown_seconds,
@@ -140,6 +157,15 @@ fn env_i32(key: &str, default: i32) -> Result<i32, String> {
     match env::var(key) {
         Ok(v) => v
             .parse::<i32>()
+            .map_err(|_| format!("{key} must be a valid integer")),
+        Err(_) => Ok(default),
+    }
+}
+
+fn env_u64(key: &str, default: u64) -> Result<u64, String> {
+    match env::var(key) {
+        Ok(v) => v
+            .parse::<u64>()
             .map_err(|_| format!("{key} must be a valid integer")),
         Err(_) => Ok(default),
     }

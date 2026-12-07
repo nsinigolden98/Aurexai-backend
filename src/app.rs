@@ -20,7 +20,10 @@ use crate::{
     config::Config,
     error::ErrorResponse,
     routes,
-    services::{email::EmailService, notification::NotificationManager},
+    services::{
+        economic_calendar::EconomicCalendarService, email::EmailService,
+        notification::NotificationManager,
+    },
 };
 
 #[derive(Clone)]
@@ -29,6 +32,7 @@ pub struct AppState {
     pub config: Arc<Config>,
     pub email_service: EmailService,
     pub notification_manager: NotificationManager,
+    pub economic_calendar_service: EconomicCalendarService,
 }
 
 #[derive(OpenApi)]
@@ -69,6 +73,7 @@ pub struct AppState {
         crate::routes::v1::trading_journal::list,
         crate::routes::v1::trading_journal::detail,
         crate::routes::v1::trading_journal::delete,
+        crate::routes::v1::economic_calendar::get_economic_calendar,
     ),
     components(schemas(
         ErrorResponse,
@@ -109,6 +114,9 @@ pub struct AppState {
         crate::serializer::trading_journal::TradingJournalQuery,
         crate::serializer::trading_journal::TradingJournalEntryResponse,
         crate::serializer::trading_journal::TradingJournalListResponse,
+        crate::serializer::economic_calendar::EconomicCalendarEvent,
+        crate::serializer::economic_calendar::CountryMetadata,
+        crate::serializer::economic_calendar::EconomicCalendarResponse,
     )),
     tags(
         (name = "Health", description = "Health check endpoints"),
@@ -116,6 +124,7 @@ pub struct AppState {
         (name = "Admin", description = "Admin endpoints including support tickets and broadcasts"),
         (name = "Support", description = "Support ticket endpoints for authenticated users"),
         (name = "Trading Journal", description = "Create, list, view, and delete personal trading journal entries"),
+        (name = "Economic Calendar", description = "Authenticated economic calendar proxy backed by Finnhub. The frontend must call this backend endpoint (not Finnhub directly) because the Finnhub API key is server-side only. Supports `from`/`to` (YYYY-MM-DD), defaults to request UTC date minus 1 calendar month through plus 1 calendar month when omitted, and optional local filters: `country` (alpha-2), `event` (case-insensitive contains), `impact` (exact). When `country` is supplied, response includes `country_metadata` for the selected country."),
         (name = "Notifications", description = "In-app notifications and WebSocket stream. Connect to /api/v1/notifications/ws/ with an authenticated browser/session cookie; the server pushes JSON notification objects as text frames.")
     )
 )]

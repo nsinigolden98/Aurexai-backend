@@ -18,7 +18,7 @@ use aurexai_backend::{
     config::Config,
     db,
     models::{otp, user},
-    services::email::EmailService,
+    services::{economic_calendar::EconomicCalendarService, email::EmailService},
     utils::hash::sha256_hex,
 };
 
@@ -50,6 +50,10 @@ pub fn test_config(database_url: String) -> Config {
         brevo_sender_name: "Test".to_string(),
         support_email: None,
         google_client_id: "".to_string(),
+        finnhub_api_key: None,
+        finnhub_api_base_url: "https://finnhub.io/api/v1".to_string(),
+        economic_calendar_cache_ttl_seconds: 60,
+        economic_calendar_max_stale_seconds: 300,
         reset_token_ttl_minutes: 30,
         otp_ttl_minutes: 10,
         otp_resend_cooldown_seconds: 60,
@@ -80,6 +84,7 @@ pub async fn setup() -> Option<(axum::Router, sea_orm::DatabaseConnection)> {
         config: Arc::new(config.clone()),
         email_service: EmailService::new(&config),
         notification_manager: aurexai_backend::services::notification::NotificationManager::new(),
+        economic_calendar_service: EconomicCalendarService::new(&config),
     };
 
     Some((create_router(state), db))
