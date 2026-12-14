@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function PaymentsPage(){return <ModulePage dataKey="payments" title="Payments" description="Inspect demo payment records, methods, statuses and references." fields={['id', 'user', 'amount', 'method', 'date', 'status']} addLabel="Add payment record" notice="Payment entries are illustrative. Do not use this page to reconcile real financial records."/>}

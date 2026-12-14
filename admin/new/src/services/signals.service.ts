@@ -1,0 +1,1 @@
+import {apiRequest,adminPath} from '../api/client';export const signalsService={list:()=>apiRequest<unknown[]>(adminPath('signals/')),publish:(id:string)=>apiRequest<unknown>(adminPath(`signals/${id}/publish/`),{method:'POST'})};

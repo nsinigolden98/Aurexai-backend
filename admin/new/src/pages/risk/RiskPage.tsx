@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function RiskPage(){return <ModulePage dataKey="risk" title="Risk controls" description="Review platform risk policies and demonstrate governance controls." fields={['id', 'policy', 'scope', 'limit', 'status']} addLabel="Add policy" notice="Risk policy edits are simulated. Production risk enforcement must happen on the server and execution layer."/>}

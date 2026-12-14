@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function CompliancePage(){return <ModulePage dataKey="compliance" title="Compliance reviews" description="Manage demo identity checks, account reviews and escalation queues." fields={['id', 'user', 'type', 'submitted', 'risk', 'status']} addLabel="Add review" notice="This interface is not a compliance determination or identity verification service."/>}

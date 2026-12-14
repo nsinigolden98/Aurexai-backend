@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function AuditPage(){return <ModulePage dataKey="audit" title="Audit trail" description="Review simulated administrator activity and security-relevant events." fields={['id', 'actor', 'action', 'target', 'time', 'ip']} addLabel="Add audit event" notice="Production audit logs should be append-only, server-generated and protected from client-side edits."/>}

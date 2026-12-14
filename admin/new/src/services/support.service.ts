@@ -1,0 +1,1 @@
+import {apiRequest,adminPath} from '../api/client';export const supportService={tickets:()=>apiRequest<unknown[]>(adminPath('support/tickets/')),update:(id:string,body:Record<string,unknown>)=>apiRequest<unknown>(adminPath(`support/tickets/${id}/`),{method:'PATCH',body:JSON.stringify(body)})};

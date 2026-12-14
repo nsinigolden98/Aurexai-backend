@@ -1,0 +1,1 @@
+export function FilterBar({value,onChange,options}:{value:string;onChange:(value:string)=>void;options:string[]}){return <select className="filterbar" value={value} onChange={e=>onChange(e.target.value)}><option value="All">All statuses</option>{options.map(option=><option key={option} value={option}>{option}</option>)}</select>}

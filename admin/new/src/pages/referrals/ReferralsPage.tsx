@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function ReferralsPage(){return <ModulePage dataKey="referrals" title="Referrals" description="Review referral attribution, qualification and reward states." fields={['id', 'referrer', 'referred', 'reward', 'status', 'date']} addLabel="Add referral" notice="Referral rewards are not issued. This is a local demonstration of referral administration."/>}

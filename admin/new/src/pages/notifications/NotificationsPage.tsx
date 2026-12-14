@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function NotificationsPage(){return <ModulePage dataKey="notifications" title="Notifications" description="Compose and review simulated announcements and notification campaigns." fields={['id', 'title', 'audience', 'channel', 'status', 'date']} addLabel="Create notification" notice="Sending a notification only adds a local demo record; no email, SMS or push message is sent."/>}

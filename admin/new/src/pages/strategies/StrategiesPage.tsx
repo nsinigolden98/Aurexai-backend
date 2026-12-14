@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function StrategiesPage(){return <ModulePage dataKey="strategies" title="Strategies" description="Manage strategy catalogue, availability, risk labels and adoption." fields={['id', 'name', 'market', 'risk', 'status', 'users']} addLabel="Add strategy" notice="Strategy changes in this console are demo-only and do not alter a live trading engine."/>}

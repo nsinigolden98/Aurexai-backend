@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function SupportPage(){return <ModulePage dataKey="support" title="Support desk" description="Track customer tickets, priority, assignment and resolution state." fields={['id', 'subject', 'user', 'priority', 'status', 'updated']} addLabel="Create ticket" notice="Ticket replies and status changes are demo-only; connect the support API for real customer conversations."/>}

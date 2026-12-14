@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function MarketsPage(){return <ModulePage dataKey="markets" title="Markets & instruments" description="Review supported instruments, data providers, market status and feed quality." fields={['id', 'symbol', 'asset', 'provider', 'status', 'spread']} addLabel="Add instrument" notice="Market quotes and provider status are illustrative demo values."/>}

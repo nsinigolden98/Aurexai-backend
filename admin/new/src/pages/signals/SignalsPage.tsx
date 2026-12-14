@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function SignalsPage(){return <ModulePage dataKey="signals" title="Trading signals" description="Review, publish, pause or withdraw AI-generated trading signals." fields={['id', 'instrument', 'direction', 'confidence', 'status', 'strategy', 'created']} addLabel="Create signal" notice="Publishing is a local workflow simulation only. It does not send trade instructions to a broker."/>}

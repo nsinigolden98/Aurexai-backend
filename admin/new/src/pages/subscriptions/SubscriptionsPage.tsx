@@ -1,0 +1,2 @@
+import {ModulePage} from '../../components/forms/ModulePage';
+export function SubscriptionsPage(){return <ModulePage dataKey="subscriptions" title="Subscriptions" description="Review plan assignments, renewals and subscription states." fields={['id', 'user', 'plan', 'amount', 'renewal', 'status']} addLabel="Add subscription" notice="Subscription and renewal data is simulated. No billing provider is contacted."/>}

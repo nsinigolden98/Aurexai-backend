@@ -1,0 +1,1 @@
+export function Pagination({page,pages,onChange,total}:{page:number;pages:number;onChange:(page:number)=>void;total:number}){return <div className="pagination"><span>{total} records · Page {page} of {pages}</span><div><button disabled={page<=1} onClick={()=>onChange(page-1)}>Previous</button><button disabled={page>=pages} onClick={()=>onChange(page+1)}>Next</button></div></div>}
