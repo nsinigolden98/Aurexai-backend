@@ -1,1 +1,86 @@
-import {useState} from 'react';import {apiConfig} from '../../api/client';import {useAdminAuth} from '../../context/AdminAuthContext';import {useDemoData} from '../../hooks/useDemoData';import {Save,Copy,RotateCcw} from 'lucide-react';export function SettingsPage(){const {admin}=useAdminAuth();const {toast}=useDemoData();const [base,setBase]=useState(apiConfig.baseUrl);const [prefix,setPrefix]=useState(apiConfig.adminPrefix);const [maintenance,setMaintenance]=useState(false);const [broadcast,setBroadcast]=useState(true);const [saved,setSaved]=useState(false);return <><div className="page-heading"><div><span className="kicker">SYSTEM / CONFIGURATION</span><h1>Settings & API connection</h1><p>Review the active API connection for this admin console.</p></div><span className="demo-chip">{apiConfig.demoMode?'DEMO MODE':'API CONFIGURED'}</span></div><div className="settings-columns"><section className="panel"><div className="panel-heading"><div><h2>API endpoint configuration</h2><p>Environment configuration preview</p></div><Save size={17}/></div><form className="record-form" onSubmit={e=>{e.preventDefault();setSaved(true);toast('Endpoint values saved for this screen only. Update .env for Vite runtime configuration.','info')}}><label>API base URL<input value={base} onChange={e=>setBase(e.target.value)} placeholder="https://api.example.com"/></label><label>Admin API prefix<input value={prefix} onChange={e=>setPrefix(e.target.value)}/></label><div className="endpoint-preview"><small>PREVIEW</small><code>{base||'(empty)'}{prefix}/auth/me/</code></div><button className="btn btn-primary"><Save size={14}/> Save preview</button>{saved&&<small className="muted">Saved in current page state. Set VITE_API_BASE and restart Vite to apply runtime config.</small>}</form><button className="btn btn-ghost" onClick={()=>{void navigator.clipboard?.writeText(`${base}${prefix}/auth/me/`);toast('Endpoint preview copied.','info')}}><Copy size={14}/> Copy sample endpoint</button></section><section className="panel"><h2>Platform controls</h2><div className="setting-row"><div><b>Maintenance mode</b><span>Simulate platform maintenance state.</span></div><button className={`toggle ${maintenance?'on':''}`} onClick={()=>{setMaintenance(v=>!v);toast('Maintenance flag changed in local demo.','info')}}><i/></button></div><div className="setting-row"><div><b>Broadcast notifications</b><span>Allow local announcement composer preview.</span></div><button className={`toggle ${broadcast?'on':''}`} onClick={()=>setBroadcast(v=>!v)}><i/></button></div><div className="setting-row"><div><b>Signed in administrator</b><span>{admin?.email}</span></div><b>{admin?.role}</b></div><div className="note-box"><RotateCcw size={15}/> These values come from VITE_API_BASE at build time. Update the environment and rebuild to change the backend connection.</div></section></div></>}
+import { useState } from 'react';
+import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useDemoData } from '../../hooks/useDemoData';
+import { ShieldCheck, Server, RotateCcw } from 'lucide-react';
+
+export function SettingsPage() {
+  const { admin } = useAdminAuth();
+  const { toast } = useDemoData();
+  const [maintenance, setMaintenance] = useState(false);
+  const [broadcast, setBroadcast] = useState(true);
+
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">SYSTEM / CONFIGURATION</span>
+          <h1>Settings & API connection</h1>
+          <p>Review the connected backend and local console controls.</p>
+        </div>
+        <span className="demo-chip">● SAME-ORIGIN BACKEND</span>
+      </div>
+      <div className="settings-columns">
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <h2>API connection</h2>
+              <p>This console is served by the backend, so no API host is configured in the browser.</p>
+            </div>
+            <Server size={17} />
+          </div>
+          <div className="endpoint-preview">
+            <small>ADMIN API PREFIX</small>
+            <code>/api/v1/admin/</code>
+          </div>
+          <div className="endpoint-preview">
+            <small>AUTH API PREFIX</small>
+            <code>/api/v1/auth/</code>
+          </div>
+          <div className="note-box">
+            <ShieldCheck size={15} />
+            Cookie sessions and CSRF protection are handled automatically on every request.
+          </div>
+        </section>
+        <section className="panel">
+          <h2>Local controls</h2>
+          <p className="muted">These toggles are visual previews only and are not sent to the backend.</p>
+          <div className="setting-row">
+            <div>
+              <b>Maintenance mode</b>
+              <span>Preview a maintenance state.</span>
+            </div>
+            <button
+              className={`toggle ${maintenance ? 'on' : ''}`}
+              onClick={() => {
+                setMaintenance((v) => !v);
+                toast('Maintenance preview changed.', 'info');
+              }}
+            >
+              <i />
+            </button>
+          </div>
+          <div className="setting-row">
+            <div>
+              <b>Broadcast notifications</b>
+              <span>Preview the announcement composer state.</span>
+            </div>
+            <button className={`toggle ${broadcast ? 'on' : ''}`} onClick={() => setBroadcast((v) => !v)}>
+              <i />
+            </button>
+          </div>
+          <div className="setting-row">
+            <div>
+              <b>Signed in administrator</b>
+              <span>{admin?.email}</span>
+            </div>
+            <b>{admin?.role}</b>
+          </div>
+          <div className="note-box">
+            <RotateCcw size={15} />
+            Admin sessions expire after one hour. Sign in again when the session ends.
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}

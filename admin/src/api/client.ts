@@ -1,9 +1,5 @@
-const base = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
-
 export const apiConfig = {
-  baseUrl: base,
   adminPrefix: '/api/v1/admin',
-  demoMode: !base,
 };
 
 export class ApiError extends Error {
@@ -29,8 +25,6 @@ function getCookie(name: string): string | null {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (!base) throw new Error('API is not configured. Set VITE_API_BASE to connect the admin console.');
-
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -39,7 +33,8 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     if (csrf) headers.set('X-CSRF-Token', csrf);
   }
 
-  const response = await fetch(`${base}${path.startsWith('/') ? path : `/${path}`}`, {
+  const url = path.startsWith('/') ? path : `/${path}`;
+  const response = await fetch(url, {
     ...init,
     headers,
     credentials: 'include',
