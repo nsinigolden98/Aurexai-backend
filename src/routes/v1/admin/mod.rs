@@ -16,12 +16,34 @@ use crate::{
 };
 
 pub mod broadcasts;
+pub mod records;
 pub mod support;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/users/", get(list_users))
         .route("/users/{id}/", get(get_user).patch(update_user))
+        .route("/dashboard/", get(records::dashboard))
+        .route("/system/health/", get(records::system_health))
+        .route(
+            "/settings/",
+            get(records::get_settings).patch(records::update_settings),
+        )
+        .route("/reports/{report}/", get(records::report))
+        .nest("/signals/", records::signals::router())
+        .nest("/strategies/", records::strategies::router())
+        .nest("/markets/", records::markets::router())
+        .nest("/risk-controls/", records::risk_controls::router())
+        .nest("/subscriptions/", records::subscriptions::router())
+        .nest("/payments/", records::payments::router())
+        .nest("/referrals/", records::referrals::router())
+        .nest("/compliance/", records::compliance::router())
+        .nest("/audit/", records::audit::router())
+        .nest("/roles/", records::roles::router())
+        .nest("/permissions/", records::permissions::router())
+        .nest("/admins/", records::admins::router())
+        .nest("/ai/usage/", records::ai_usage::router())
+        .nest("/ai/config/", records::ai_config::router())
         .nest("/support/", support::router())
         .nest("/broadcasts/", broadcasts::router())
 }

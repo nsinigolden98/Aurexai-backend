@@ -1,3 +1,4 @@
+pub mod admin_record;
 pub mod broadcast;
 pub mod broadcast_delivery;
 pub mod notification;

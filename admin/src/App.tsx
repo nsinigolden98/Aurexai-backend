@@ -1,43 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { me, setUnauthorizedHandler, type User } from './api'
-import LoginPage from './pages/Login'
-import UsersPage from './pages/Users'
-
-const ADMIN_SESSION_MS = 60 * 60 * 1000
-
-export default function App() {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    setUnauthorizedHandler(() => setUser(null))
-    me()
-      .then(setUser)
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false))
-    return () => setUnauthorizedHandler(null)
-  }, [])
-
-  useEffect(() => {
-    if (!user?.is_admin) return
-    const timer = window.setTimeout(() => setUser(null), ADMIN_SESSION_MS)
-    return () => window.clearTimeout(timer)
-  }, [user])
-
-  if (loading) return <div className="center">Loading...</div>
-
-  return (
-    <Routes>
-      <Route
-        path="/login"
-        element={user ? <Navigate to="/" replace /> : <LoginPage onLogin={setUser} />}
-      />
-      <Route
-        path="/"
-        element={user ? <UsersPage user={user} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />}
-      />
-      <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
-    </Routes>
-  )
-}
+import {useState} from 'react';import type {PageKey} from './types';import {AdminAuthProvider,useAdminAuth} from './context/AdminAuthContext';import {PermissionProvider} from './context/PermissionContext';import {DemoDataProvider} from './hooks/useDemoData';import {AdminLayout} from './components/layout/AdminLayout';import {ProtectedAdminLayout} from './layouts/ProtectedAdminLayout';import {AdminLogin} from './pages/auth/AdminLogin';import {AdminForgotPassword} from './pages/auth/AdminForgotPassword';import {AdminRegister} from './pages/auth/AdminRegister';import {AdminMFA} from './pages/auth/AdminMFA';import {AuthLayout} from './layouts/AuthLayout';import {Dashboard} from './pages/dashboard/Dashboard';import {UsersPage} from './pages/users/UsersPage';import {UserDetails} from './pages/users/UserDetails';import {UserSecurity} from './pages/users/UserSecurity';import {UserActivity} from './pages/users/UserActivity';import {AdminsPage} from './pages/administrators/AdminsPage';import {RolesPage} from './pages/administrators/RolesPage';import {PermissionsPage} from './pages/administrators/PermissionsPage';import {AiPage} from './pages/ai/AiPage';import {SignalsPage} from './pages/signals/SignalsPage';import {StrategiesPage} from './pages/strategies/StrategiesPage';import {MarketsPage} from './pages/markets/MarketsPage';import {RiskPage} from './pages/risk/RiskPage';import {SubscriptionsPage} from './pages/subscriptions/SubscriptionsPage';import {PaymentsPage} from './pages/payments/PaymentsPage';import {ReferralsPage} from './pages/referrals/ReferralsPage';import {NotificationsPage} from './pages/notifications/NotificationsPage';import {SupportPage} from './pages/support/SupportPage';import {CompliancePage} from './pages/compliance/CompliancePage';import {ReportsPage} from './pages/reports/ReportsPage';import {AuditPage} from './pages/audit/AuditPage';import {SystemPage} from './pages/system/SystemPage';import {SettingsPage} from './pages/settings/SettingsPage';
+function Portal(){const {admin,mfaPending,logout}=useAdminAuth();const [authPage,setAuthPage]=useState<'login'|'forgot'|'register'>('login');const [page,setPage]=useState<PageKey>('dashboard');if(admin&&mfaPending){return <AuthLayout><AdminMFA onBack={logout}/></AuthLayout>}if(!admin){return <div className="auth-screen"><div className="auth-glow glow-one"/><div className="auth-glow glow-two"/><header className="auth-top"><div className="brand-mark">A</div><span className="env-tag">ADMINISTRATOR ACCESS</span></header><main className="auth-content">{authPage==='login'?<AdminLogin onRegister={()=>setAuthPage('register')} onForgot={()=>setAuthPage('forgot')}/>:authPage==='forgot'?<AdminForgotPassword onBack={()=>setAuthPage('login')}/>:<AdminRegister onBack={()=>setAuthPage('login')}/>}</main><footer className="auth-bottom">AUREX AI · SECURE ADMINISTRATION <span>•</span> DEMO BUILD 1.0</footer></div>}
+const content=()=>{switch(page){case'dashboard':return <Dashboard onNavigate={setPage}/>;case'users':return <UsersPage onNavigate={setPage}/>;case'user-details':return <UserDetails/>;case'user-security':return <UserSecurity/>;case'user-activity':return <UserActivity/>;case'admins':return <AdminsPage/>;case'roles':return <RolesPage/>;case'permissions':return <PermissionsPage/>;case'ai':return <AiPage/>;case'signals':return <SignalsPage/>;case'strategies':return <StrategiesPage/>;case'markets':return <MarketsPage/>;case'risk':return <RiskPage/>;case'subscriptions':return <SubscriptionsPage/>;case'payments':return <PaymentsPage/>;case'referrals':return <ReferralsPage/>;case'notifications':return <NotificationsPage/>;case'support':return <SupportPage/>;case'compliance':return <CompliancePage/>;case'reports':return <ReportsPage/>;case'audit':return <AuditPage/>;case'system':return <SystemPage/>;case'settings':return <SettingsPage/>;default:return <Dashboard onNavigate={setPage}/>}};
+return <ProtectedAdminLayout><AdminLayout active={page} onNavigate={setPage}>{content()}</AdminLayout></ProtectedAdminLayout>}
+export default function App(){return <AdminAuthProvider><PermissionProvider><DemoDataProvider><Portal/></DemoDataProvider></PermissionProvider></AdminAuthProvider>}

@@ -1,2 +1,0 @@
-import { adminPath, apiRequest } from './client';
-export const adminApi = { dashboard: () => apiRequest<Record<string, unknown>>(adminPath('dashboard/')), users: () => apiRequest<unknown[]>(adminPath('users/')), updateUser: (id:string, body:Record<string,unknown>) => apiRequest<unknown>(adminPath(`users/${id}/`),{method:'PATCH',body:JSON.stringify(body)}), health: () => apiRequest<Record<string,unknown>>(adminPath('system/health/')) };
