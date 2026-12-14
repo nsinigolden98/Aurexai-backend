@@ -10,10 +10,7 @@ use serial_test::serial;
 use std::str::FromStr;
 use tower::ServiceExt;
 
-use aurexai_backend::{
-    models::price_alert,
-    services::price_alert::PriceAlertService,
-};
+use aurexai_backend::{models::price_alert, services::price_alert::PriceAlertService};
 use common::{body_json, create_confirmed_user, setup};
 use sea_orm::EntityTrait;
 
@@ -24,7 +21,8 @@ async fn price_alert_crud_and_rearm() {
         return;
     };
 
-    let (cookie, csrf, _user) = create_confirmed_user(&app, &db, "alert-user@example.com", false).await;
+    let (cookie, csrf, _user) =
+        create_confirmed_user(&app, &db, "alert-user@example.com", false).await;
     let (other_cookie, _other_csrf, _other) =
         create_confirmed_user(&app, &db, "alert-other@example.com", false).await;
 
@@ -178,7 +176,8 @@ async fn price_alert_trigger_is_one_shot_and_rearmable() {
         return;
     };
 
-    let (_cookie, _csrf, user_id) = create_confirmed_user(&app, &db, "trigger@example.com", false).await;
+    let (_cookie, _csrf, user_id) =
+        create_confirmed_user(&app, &db, "trigger@example.com", false).await;
 
     let created = PriceAlertService::create(
         &db,
@@ -186,7 +185,8 @@ async fn price_alert_trigger_is_one_shot_and_rearmable() {
         aurexai_backend::serializer::price_alert::CreatePriceAlertRequest {
             instrument: "AAPL".to_string(),
             target_price: Decimal::from_str("100").unwrap(),
-            condition: aurexai_backend::serializer::price_alert::PriceAlertCondition::PriceRisesAbove,
+            condition:
+                aurexai_backend::serializer::price_alert::PriceAlertCondition::PriceRisesAbove,
             enable: true,
         },
     )
@@ -194,24 +194,36 @@ async fn price_alert_trigger_is_one_shot_and_rearmable() {
     .unwrap();
 
     // Below target: no trigger
-    let claimed = PriceAlertService::claim_triggered_for_price(&db, "AAPL", Decimal::from_str("99.9").unwrap())
-        .await
-        .unwrap();
+    let claimed = PriceAlertService::claim_triggered_for_price(
+        &db,
+        "AAPL",
+        Decimal::from_str("99.9").unwrap(),
+    )
+    .await
+    .unwrap();
     assert!(claimed.is_empty());
 
     // At/above target: triggers once (inclusive)
-    let claimed = PriceAlertService::claim_triggered_for_price(&db, "AAPL", Decimal::from_str("100").unwrap())
-        .await
-        .unwrap();
+    let claimed = PriceAlertService::claim_triggered_for_price(
+        &db,
+        "AAPL",
+        Decimal::from_str("100").unwrap(),
+    )
+    .await
+    .unwrap();
     assert_eq!(claimed.len(), 1);
     assert_eq!(claimed[0].id, created.id);
     assert!(!claimed[0].enable);
     assert!(claimed[0].triggered_at.is_some());
 
     // Second time: no trigger (one-shot)
-    let claimed = PriceAlertService::claim_triggered_for_price(&db, "AAPL", Decimal::from_str("101").unwrap())
-        .await
-        .unwrap();
+    let claimed = PriceAlertService::claim_triggered_for_price(
+        &db,
+        "AAPL",
+        Decimal::from_str("101").unwrap(),
+    )
+    .await
+    .unwrap();
     assert!(claimed.is_empty());
 
     // Re-arm
@@ -227,9 +239,13 @@ async fn price_alert_trigger_is_one_shot_and_rearmable() {
     assert!(updated.triggered_at.is_none());
 
     // Triggers again after re-arm
-    let claimed = PriceAlertService::claim_triggered_for_price(&db, "AAPL", Decimal::from_str("150").unwrap())
-        .await
-        .unwrap();
+    let claimed = PriceAlertService::claim_triggered_for_price(
+        &db,
+        "AAPL",
+        Decimal::from_str("150").unwrap(),
+    )
+    .await
+    .unwrap();
     assert_eq!(claimed.len(), 1);
 
     let row = price_alert::Entity::find_by_id(created.id)

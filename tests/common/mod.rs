@@ -86,7 +86,8 @@ pub async fn setup() -> Option<(axum::Router, sea_orm::DatabaseConnection)> {
         email_service: EmailService::new(&config),
         notification_manager: aurexai_backend::services::notification::NotificationManager::new(),
         economic_calendar_service: EconomicCalendarService::new(&config),
-        price_alert_monitor: aurexai_backend::services::price_alert_monitor::PriceAlertMonitorHandle::noop(),
+        price_alert_monitor:
+            aurexai_backend::services::price_alert_monitor::PriceAlertMonitorHandle::noop(),
     };
 
     Some((create_router(state), db))

@@ -85,8 +85,8 @@ impl Config {
         let finnhub_api_key = env::var("FINNHUB_API_KEY").ok().filter(|v| !v.is_empty());
         let finnhub_api_base_url = env::var("FINNHUB_API_BASE_URL")
             .unwrap_or_else(|_| "https://finnhub.io/api/v1".to_string());
-        let finnhub_websocket_url = env::var("FINNHUB_WEBSOCKET_URL")
-            .unwrap_or_else(|_| "wss://ws.finnhub.io".to_string());
+        let finnhub_websocket_url =
+            env::var("FINNHUB_WEBSOCKET_URL").unwrap_or_else(|_| "wss://ws.finnhub.io".to_string());
         let economic_calendar_cache_ttl_seconds =
             env_u64("ECONOMIC_CALENDAR_CACHE_TTL_SECONDS", 60)?;
         let economic_calendar_max_stale_seconds =

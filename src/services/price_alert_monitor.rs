@@ -12,7 +12,9 @@ use crate::{
     config::Config,
     models::user,
     serializer::price_alert::PriceAlertCondition,
-    services::{email::EmailService, notification::NotificationService, price_alert::PriceAlertService},
+    services::{
+        email::EmailService, notification::NotificationService, price_alert::PriceAlertService,
+    },
 };
 
 #[derive(Debug, Clone)]
@@ -94,7 +96,16 @@ async fn run_loop(
     let max_backoff = Duration::from_secs(30);
 
     loop {
-        match connect_and_run(&db, &config, &api_key, &email_service, &notification_manager, &mut rx).await {
+        match connect_and_run(
+            &db,
+            &config,
+            &api_key,
+            &email_service,
+            &notification_manager,
+            &mut rx,
+        )
+        .await
+        {
             Ok(()) => {
                 tracing::info!("price alert monitor stopped");
                 return;
@@ -233,7 +244,9 @@ async fn handle_text_message(
         }
 
         let symbol = trade.s.trim().to_uppercase();
-        let claimed = match PriceAlertService::claim_triggered_for_price(db, &symbol, current_price).await {
+        let claimed = match PriceAlertService::claim_triggered_for_price(db, &symbol, current_price)
+            .await
+        {
             Ok(v) => v,
             Err(e) => {
                 tracing::error!(error = %e.message, symbol = %symbol, "failed to evaluate price alerts");
@@ -242,7 +255,15 @@ async fn handle_text_message(
         };
 
         for alert in claimed {
-            if let Err(e) = notify_triggered(db, email_service, notification_manager, &alert, current_price).await {
+            if let Err(e) = notify_triggered(
+                db,
+                email_service,
+                notification_manager,
+                &alert,
+                current_price,
+            )
+            .await
+            {
                 tracing::error!(error = %e, alert_id = %alert.id, "failed to deliver price alert notification");
             }
         }
@@ -264,7 +285,10 @@ async fn notify_triggered(
     let current = current_price.normalize().to_string();
 
     let title = "Price alert reached".to_string();
-    let message = format!("{} reached {} ({} target {}).", alert.instrument, current, condition, target);
+    let message = format!(
+        "{} reached {} ({} target {}).",
+        alert.instrument, current, condition, target
+    );
 
     NotificationService::create_and_publish(
         db,
@@ -284,9 +308,20 @@ async fn notify_triggered(
 
     if let Some(user) = user {
         let to_name = format!("{} {}", user.name, user.surname).trim().to_string();
-        let to_name = if to_name.is_empty() { user.email.clone() } else { to_name };
+        let to_name = if to_name.is_empty() {
+            user.email.clone()
+        } else {
+            to_name
+        };
         if let Err(e) = email_service
-            .send_price_alert_email(&user.email, &to_name, &alert.instrument, &condition, &target, &current)
+            .send_price_alert_email(
+                &user.email,
+                &to_name,
+                &alert.instrument,
+                &condition,
+                &target,
+                &current,
+            )
             .await
         {
             tracing::error!(error = %e.message, user_id = %alert.user_id, "failed to send price alert email");

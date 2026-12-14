@@ -17,7 +17,8 @@ async fn risk_management_crud_and_validation() {
         return;
     };
 
-    let (cookie, csrf, _user) = create_confirmed_user(&app, &db, "risk-user@example.com", false).await;
+    let (cookie, csrf, _user) =
+        create_confirmed_user(&app, &db, "risk-user@example.com", false).await;
     let (other_cookie, _other_csrf, _other) =
         create_confirmed_user(&app, &db, "risk-other@example.com", false).await;
 

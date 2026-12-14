@@ -279,6 +279,8 @@ pub async fn me(
     get,
     path = "/api/v1/auth/csrf/",
     tag = "Auth",
+    tags = ["CSRF"],
+    description = crate::app::CSRF_DOCS,
     responses(
         (status = 200, description = "CSRF cookie issued", body = MessageResponse)
     )

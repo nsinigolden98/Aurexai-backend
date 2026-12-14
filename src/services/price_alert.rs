@@ -1,8 +1,8 @@
 use chrono::Utc;
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
-    QueryOrder, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    TransactionTrait,
 };
 use uuid::Uuid;
 
@@ -168,9 +168,18 @@ impl PriceAlertService {
                 .map_err(|e| AppError::internal(format!("db error: {e}")))?;
 
             let res = price_alert::Entity::update_many()
-                .col_expr(price_alert::Column::Enable, sea_orm::sea_query::Expr::value(false))
-                .col_expr(price_alert::Column::TriggeredAt, sea_orm::sea_query::Expr::value(now))
-                .col_expr(price_alert::Column::UpdatedAt, sea_orm::sea_query::Expr::value(now))
+                .col_expr(
+                    price_alert::Column::Enable,
+                    sea_orm::sea_query::Expr::value(false),
+                )
+                .col_expr(
+                    price_alert::Column::TriggeredAt,
+                    sea_orm::sea_query::Expr::value(now),
+                )
+                .col_expr(
+                    price_alert::Column::UpdatedAt,
+                    sea_orm::sea_query::Expr::value(now),
+                )
                 .filter(price_alert::Column::Id.eq(candidate.id))
                 .filter(price_alert::Column::Enable.eq(true))
                 .filter(price_alert::Column::TriggeredAt.is_null())

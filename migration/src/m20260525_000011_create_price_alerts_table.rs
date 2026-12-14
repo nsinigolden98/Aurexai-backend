@@ -26,7 +26,11 @@ impl MigrationTrait for Migration {
                     )
                     .col(ColumnDef::new(PriceAlerts::Condition).string().not_null())
                     .col(ColumnDef::new(PriceAlerts::Enable).boolean().not_null())
-                    .col(ColumnDef::new(PriceAlerts::TriggeredAt).timestamp_with_time_zone().null())
+                    .col(
+                        ColumnDef::new(PriceAlerts::TriggeredAt)
+                            .timestamp_with_time_zone()
+                            .null(),
+                    )
                     .col(
                         ColumnDef::new(PriceAlerts::CreatedAt)
                             .timestamp_with_time_zone()

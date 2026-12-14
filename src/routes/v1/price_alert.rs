@@ -11,7 +11,8 @@ use crate::{
     error::{AppError, ErrorResponse},
     middleware::auth::CurrentUser,
     serializer::price_alert::{
-        CreatePriceAlertRequest, PriceAlertListResponse, PriceAlertResponse, UpdatePriceAlertRequest,
+        CreatePriceAlertRequest, PriceAlertListResponse, PriceAlertResponse,
+        UpdatePriceAlertRequest,
     },
     services::price_alert::PriceAlertService,
 };
