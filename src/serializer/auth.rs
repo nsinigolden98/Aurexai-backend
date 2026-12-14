@@ -83,3 +83,12 @@ pub struct AuthResponse {
     pub message: String,
     pub user: AuthUserResponse,
 }
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AdminLoginResponse {
+    pub message: String,
+    pub email: String,
+    pub otp_required: bool,
+    /// Present only when the account is staff-only and can sign in without OTP.
+    pub user: Option<AuthUserResponse>,
+}

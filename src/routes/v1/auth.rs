@@ -11,11 +11,11 @@ use crate::{
     app::AppState,
     error::{AppError, ErrorResponse},
     serializer::auth::{
-        AuthResponse, AuthUserResponse, ConfirmOtpRequest, ForgotPasswordRequest,
-        GoogleAuthRequest, LoginRequest, MessageResponse, ResendOtpRequest, ResetPasswordRequest,
-        SignupRequest,
+        AdminLoginResponse, AuthResponse, AuthUserResponse, ConfirmOtpRequest,
+        ForgotPasswordRequest, GoogleAuthRequest, LoginRequest, MessageResponse, ResendOtpRequest,
+        ResetPasswordRequest, SignupRequest,
     },
-    services::auth::AuthService,
+    services::auth::{AdminLoginOutcome, AuthService},
     utils::validation::validate_payload,
 };
 
@@ -25,6 +25,9 @@ pub fn router() -> Router<AppState> {
         .route("/confirm-otp/", post(confirm_otp))
         .route("/resend-otp/", post(resend_otp))
         .route("/login/", post(login))
+        .route("/admin/login/", post(admin_login))
+        .route("/admin/confirm-otp/", post(admin_confirm_otp))
+        .route("/admin/resend-otp/", post(admin_resend_otp))
         .route("/refresh/", post(refresh))
         .route("/logout/", post(logout))
         .route("/forgot-password/", post(forgot_password))
@@ -135,6 +138,120 @@ pub async fn login(
         .add(tokens.refresh_cookie)
         .add(tokens.csrf_cookie);
     Ok((jar, Json(res)))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/admin/login/",
+    tag = "Admin Auth",
+    request_body = LoginRequest,
+    description = "First step of admin dashboard login. Admin accounts receive a 15-minute OTP email and no tokens. Staff-only accounts keep the normal login flow and receive tokens directly.",
+    responses(
+        (status = 200, description = "OTP required, or staff-only direct login", body = AdminLoginResponse),
+        (status = 400, description = "Invalid input", body = ErrorResponse),
+        (status = 401, description = "Invalid credentials", body = ErrorResponse),
+        (status = 403, description = "Admin access required or email not verified", body = ErrorResponse)
+    )
+)]
+pub async fn admin_login(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    Json(payload): Json<LoginRequest>,
+) -> Result<axum::response::Response, AppError> {
+    validate_payload(&payload)?;
+    let outcome = AuthService::admin_login(
+        &state.db,
+        &state.config,
+        &state.email_service,
+        &state.notification_manager,
+        payload,
+    )
+    .await?;
+
+    match outcome {
+        AdminLoginOutcome::OtpRequired { email } => Ok((
+            StatusCode::OK,
+            Json(AdminLoginResponse {
+                message: "A verification code has been sent to your email.".to_string(),
+                email,
+                otp_required: true,
+                user: None,
+            }),
+        )
+            .into_response()),
+        AdminLoginOutcome::Authenticated { response, tokens } => {
+            let jar = jar
+                .add(tokens.access_cookie)
+                .add(tokens.refresh_cookie)
+                .add(tokens.csrf_cookie);
+            Ok((
+                jar,
+                Json(AdminLoginResponse {
+                    message: response.message,
+                    email: response.user.email.clone(),
+                    otp_required: false,
+                    user: Some(response.user),
+                }),
+            )
+                .into_response())
+        }
+    }
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/admin/confirm-otp/",
+    tag = "Admin Auth",
+    request_body = ConfirmOtpRequest,
+    description = "Verifies the admin login OTP and issues a 60-minute access token with no refresh token. Any existing refresh cookie is cleared.",
+    responses(
+        (status = 200, description = "Admin login successful", body = AuthResponse),
+        (status = 400, description = "Invalid or expired OTP", body = ErrorResponse),
+        (status = 401, description = "Unauthorized", body = ErrorResponse),
+        (status = 403, description = "Admin access required", body = ErrorResponse)
+    )
+)]
+pub async fn admin_confirm_otp(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    Json(payload): Json<ConfirmOtpRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    validate_payload(&payload)?;
+    let (res, tokens) = AuthService::admin_confirm_otp(
+        &state.db,
+        &state.config,
+        &state.notification_manager,
+        payload,
+    )
+    .await?;
+    let jar = jar
+        .add(tokens.access_cookie)
+        .add(tokens.csrf_cookie)
+        .add(tokens.clear_refresh_cookie);
+    Ok((jar, Json(res)))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/admin/resend-otp/",
+    tag = "Admin Auth",
+    request_body = ResendOtpRequest,
+    responses(
+        (status = 200, description = "OTP resent", body = MessageResponse),
+        (status = 400, description = "Invalid request or cooldown active", body = ErrorResponse),
+        (status = 403, description = "Admin access required", body = ErrorResponse),
+        (status = 404, description = "User not found", body = ErrorResponse)
+    )
+)]
+pub async fn admin_resend_otp(
+    State(state): State<AppState>,
+    Json(payload): Json<ResendOtpRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    validate_payload(&payload)?;
+    let res =
+        AuthService::admin_resend_otp(&state.db, &state.config, &state.email_service, payload)
+            .await?;
+    Ok(Json(res))
 }
 
 #[utoipa::path(

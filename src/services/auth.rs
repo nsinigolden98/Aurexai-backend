@@ -37,6 +37,23 @@ pub struct AuthTokens {
     pub csrf_cookie: Cookie<'static>,
 }
 
+pub struct AdminAuthTokens {
+    pub access_token: String,
+    pub access_cookie: Cookie<'static>,
+    pub csrf_cookie: Cookie<'static>,
+    pub clear_refresh_cookie: Cookie<'static>,
+}
+
+pub enum AdminLoginOutcome {
+    OtpRequired {
+        email: String,
+    },
+    Authenticated {
+        response: AuthResponse,
+        tokens: Box<AuthTokens>,
+    },
+}
+
 pub struct AuthService;
 
 impl AuthService {
@@ -258,6 +275,178 @@ impl AuthService {
             },
             tokens,
         ))
+    }
+
+    /// First step of admin dashboard login.
+    ///
+    /// - `is_admin` users get an OTP email and no tokens.
+    /// - `is_staff` users (but not admins) keep the normal login flow and get
+    ///   tokens directly, preserving their existing dashboard access.
+    pub async fn admin_login(
+        db: &DatabaseConnection,
+        config: &Config,
+        email_service: &EmailService,
+        notification_manager: &NotificationManager,
+        payload: LoginRequest,
+    ) -> Result<AdminLoginOutcome, AppError> {
+        let email = normalize_email(&payload.email);
+        let user_model = find_user_by_email(db, &email)
+            .await?
+            .ok_or_else(|| AppError::unauthorized("Invalid email or password"))?;
+
+        if !user_model.is_email_verified {
+            return Err(AppError::forbidden(
+                "Please verify your email before logging in",
+            ));
+        }
+
+        let password_hash = user_model.password_hash.as_ref().ok_or_else(|| {
+            AppError::bad_request(
+                "This account uses Google sign-in. Please sign in with Google or reset your password.",
+            )
+        })?;
+
+        if !verify_password(&payload.password, password_hash)? {
+            return Err(AppError::unauthorized("Invalid email or password"));
+        }
+
+        if user_model.is_admin {
+            let ttl_minutes = config.admin_login_otp_ttl_minutes;
+            let code = OtpService::create_admin_login_otp(
+                db,
+                user_model.id,
+                ttl_minutes,
+                config.otp_max_attempts,
+            )
+            .await?;
+            let to_name = format!("{} {}", user_model.name, user_model.surname);
+            email_service
+                .send_admin_login_otp_email(&user_model.email, &to_name, &code, ttl_minutes)
+                .await?;
+            return Ok(AdminLoginOutcome::OtpRequired { email });
+        }
+
+        if !user_model.is_staff {
+            return Err(AppError::forbidden("Admin access required"));
+        }
+
+        // Staff-only accounts keep the normal login flow (no OTP).
+        let tokens = issue_tokens(db, config, user_model.id).await?;
+        let _ = NotificationService::create_and_publish(
+            db,
+            notification_manager,
+            user_model.id,
+            "New login",
+            "Your account was signed in successfully.",
+            "auth.login",
+        )
+        .await;
+
+        Ok(AdminLoginOutcome::Authenticated {
+            response: AuthResponse {
+                message: "Login successful.".to_string(),
+                user: to_user_response(&user_model),
+            },
+            tokens: Box::new(tokens),
+        })
+    }
+
+    /// Second step of admin dashboard login: verify the OTP and issue a
+    /// 60-minute session with no refresh token.
+    pub async fn admin_confirm_otp(
+        db: &DatabaseConnection,
+        config: &Config,
+        notification_manager: &NotificationManager,
+        payload: ConfirmOtpRequest,
+    ) -> Result<(AuthResponse, AdminAuthTokens), AppError> {
+        let email = normalize_email(&payload.email);
+        let code = payload.code.trim();
+        if code.len() != 6 || !code.chars().all(|c| c.is_ascii_digit()) {
+            return Err(AppError::bad_request("OTP must be a 6-digit code"));
+        }
+
+        let user_model = find_user_by_email(db, &email)
+            .await?
+            .ok_or_else(|| AppError::bad_request("Invalid email or OTP"))?;
+
+        if !user_model.is_admin {
+            return Err(AppError::forbidden("Admin access required"));
+        }
+        if !user_model.is_email_verified {
+            return Err(AppError::forbidden(
+                "Please verify your email before logging in",
+            ));
+        }
+
+        OtpService::verify_admin_login_otp(db, user_model.id, code, config.otp_max_attempts)
+            .await?;
+
+        let tokens = issue_admin_tokens(config, user_model.id)?;
+        let _ = NotificationService::create_and_publish(
+            db,
+            notification_manager,
+            user_model.id,
+            "Admin login verified",
+            "You signed in to the admin dashboard.",
+            "auth.admin_login",
+        )
+        .await;
+
+        Ok((
+            AuthResponse {
+                message: "Admin login successful.".to_string(),
+                user: to_user_response(&user_model),
+            },
+            tokens,
+        ))
+    }
+
+    pub async fn admin_resend_otp(
+        db: &DatabaseConnection,
+        config: &Config,
+        email_service: &EmailService,
+        payload: ResendOtpRequest,
+    ) -> Result<MessageResponse, AppError> {
+        let email = normalize_email(&payload.email);
+        let user_model = find_user_by_email(db, &email)
+            .await?
+            .ok_or_else(|| AppError::not_found("User not found"))?;
+
+        if !user_model.is_admin {
+            return Err(AppError::forbidden("Admin access required"));
+        }
+        if !user_model.is_email_verified {
+            return Err(AppError::bad_request("Email is not verified"));
+        }
+
+        let can_resend = OtpService::can_resend_admin_login_otp(
+            db,
+            user_model.id,
+            config.otp_resend_cooldown_seconds,
+        )
+        .await?;
+        if !can_resend {
+            return Err(AppError::bad_request(
+                "Please wait before requesting another OTP.",
+            ));
+        }
+
+        let ttl_minutes = config.admin_login_otp_ttl_minutes;
+        let code = OtpService::create_admin_login_otp(
+            db,
+            user_model.id,
+            ttl_minutes,
+            config.otp_max_attempts,
+        )
+        .await?;
+        let to_name = format!("{} {}", user_model.name, user_model.surname);
+        email_service
+            .send_admin_login_otp_email(&user_model.email, &to_name, &code, ttl_minutes)
+            .await?;
+
+        Ok(MessageResponse {
+            message: "A new admin verification code has been sent to your email.".to_string(),
+        })
     }
 
     pub async fn refresh(
@@ -700,6 +889,33 @@ async fn issue_tokens(
         access_cookie,
         refresh_cookie,
         csrf_cookie,
+    })
+}
+
+/// Admin dashboard sessions are hard-capped: a short-lived access token and
+/// no refresh token, so the user is signed out when it expires.
+fn issue_admin_tokens(config: &Config, user_id: Uuid) -> Result<AdminAuthTokens, AppError> {
+    let ttl_minutes = config.admin_session_ttl_minutes;
+    let access_token = create_access_token(user_id, &config.access_token_secret, ttl_minutes)?;
+    let csrf_token = generate_random_token();
+    let max_age_seconds = ttl_minutes * 60;
+
+    let access_cookie = build_cookie(
+        config,
+        ACCESS_COOKIE,
+        access_token.clone(),
+        "/",
+        max_age_seconds,
+        true,
+    );
+    let csrf_cookie = build_cookie(config, CSRF_COOKIE, csrf_token, "/", max_age_seconds, false);
+    let clear_refresh_cookie = clear_cookie(config, REFRESH_COOKIE, "/api/v1/auth/", true);
+
+    Ok(AdminAuthTokens {
+        access_token,
+        access_cookie,
+        csrf_cookie,
+        clear_refresh_cookie,
     })
 }
 

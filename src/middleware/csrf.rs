@@ -21,6 +21,9 @@ fn is_public_auth_path(path: &str) -> bool {
             | "/api/v1/auth/forgot-password/"
             | "/api/v1/auth/reset-password/"
             | "/api/v1/auth/google/"
+            | "/api/v1/auth/admin/login/"
+            | "/api/v1/auth/admin/confirm-otp/"
+            | "/api/v1/auth/admin/resend-otp/"
     )
 }
 

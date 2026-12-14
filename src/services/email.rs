@@ -49,6 +49,11 @@ impl EmailService {
             include_str!("../../templates/price_alert.html"),
         )
         .expect("valid price alert template");
+        env.add_template(
+            "admin_login_otp.html",
+            include_str!("../../templates/admin_login_otp.html"),
+        )
+        .expect("valid admin login OTP template");
 
         Self {
             client: Client::new(),
@@ -72,6 +77,22 @@ impl EmailService {
             context! { code => code, expires_in_minutes => expires_in_minutes },
         )?;
         let html = self.render_base("Verify your email", to_name, &content)?;
+        self.send(to_email, to_name, subject, &html).await
+    }
+
+    pub async fn send_admin_login_otp_email(
+        &self,
+        to_email: &str,
+        to_name: &str,
+        code: &str,
+        expires_in_minutes: i64,
+    ) -> Result<(), AppError> {
+        let subject = "Your Aurexai admin verification code";
+        let content = self.render(
+            "admin_login_otp.html",
+            context! { code => code, expires_in_minutes => expires_in_minutes },
+        )?;
+        let html = self.render_base("Admin verification code", to_name, &content)?;
         self.send(to_email, to_name, subject, &html).await
     }
 

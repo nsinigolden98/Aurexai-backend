@@ -136,6 +136,8 @@ fn test_config(database_url: String, finnhub_base_url: String) -> Config {
         otp_ttl_minutes: 10,
         otp_resend_cooldown_seconds: 60,
         otp_max_attempts: 5,
+        admin_session_ttl_minutes: 60,
+        admin_login_otp_ttl_minutes: 15,
     }
 }
 
