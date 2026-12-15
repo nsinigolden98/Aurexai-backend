@@ -1,7 +1,7 @@
 use axum::{
     Json, Router,
     extract::State,
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::IntoResponse,
     routing::{get, post},
 };
@@ -258,6 +258,7 @@ pub async fn admin_resend_otp(
     post,
     path = "/api/v1/auth/refresh/",
     tag = "Auth",
+    params(("x-refresh-token" = Option<String>, Header, description = "Refresh token sent explicitly when cookies are unavailable cross-site")),
     responses(
         (status = 200, description = "Tokens refreshed", body = MessageResponse),
         (status = 401, description = "Invalid or missing refresh token", body = ErrorResponse)
@@ -266,9 +267,16 @@ pub async fn admin_resend_otp(
 pub async fn refresh(
     State(state): State<AppState>,
     jar: CookieJar,
+    headers: HeaderMap,
 ) -> Result<impl IntoResponse, AppError> {
     let refresh_cookie = jar.get("refresh_token").map(|c| c.value().to_string());
-    let tokens = AuthService::refresh(&state.db, &state.config, refresh_cookie).await?;
+    let refresh_header = headers
+        .get("x-refresh-token")
+        .and_then(|value| value.to_str().ok())
+        .map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty());
+    let tokens =
+        AuthService::refresh(&state.db, &state.config, refresh_header.or(refresh_cookie)).await?;
     let jar = jar
         .add(tokens.access_cookie)
         .add(tokens.refresh_cookie)
@@ -386,9 +394,16 @@ pub async fn google_auth(
 pub async fn me(
     State(state): State<AppState>,
     jar: CookieJar,
+    headers: HeaderMap,
 ) -> Result<impl IntoResponse, AppError> {
-    let access_cookie = jar.get("access_token").map(|c| c.value().to_string());
-    let res = AuthService::me(&state.db, access_cookie, &state.config).await?;
+    let cookie = jar.get("access_token").map(|c| c.value().to_string());
+    let bearer = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty());
+    let res = AuthService::me(&state.db, bearer.or(cookie), &state.config).await?;
     Ok(Json(res))
 }
 

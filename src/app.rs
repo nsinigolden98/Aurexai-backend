@@ -430,6 +430,7 @@ pub fn create_router(state: AppState) -> Router {
             axum::http::header::CONTENT_TYPE,
             axum::http::header::ORIGIN,
             axum::http::HeaderName::from_static("x-csrf-token"),
+            axum::http::HeaderName::from_static("x-refresh-token"),
         ])
         .allow_credentials(true);
 

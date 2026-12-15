@@ -17,7 +17,15 @@ impl FromRequestParts<AppState> for CurrentUser {
         let jar = CookieJar::from_request_parts(parts, state)
             .await
             .map_err(|_| AppError::unauthorized("Invalid cookies"))?;
-        let access_cookie = jar.get("access_token").map(|c| c.value().to_string());
+        let cookie = jar.get("access_token").map(|c| c.value().to_string());
+        let bearer = parts
+            .headers
+            .get(axum::http::header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.strip_prefix("Bearer "))
+            .map(|token| token.trim().to_string())
+            .filter(|token| !token.is_empty());
+        let access_cookie = bearer.or(cookie);
         let user = authenticate_access_token(&state.db, &state.config, access_cookie).await?;
         Ok(CurrentUser(user))
     }

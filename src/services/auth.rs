@@ -876,7 +876,7 @@ async fn issue_tokens(
         access_token.clone(),
         "/",
         config.access_token_ttl_minutes * 60,
-        true,
+        false,
     );
     let refresh_cookie = build_cookie(
         config,
@@ -884,7 +884,7 @@ async fn issue_tokens(
         refresh_token_value.clone(),
         "/api/v1/auth/",
         config.refresh_token_ttl_days * 24 * 60 * 60,
-        true,
+        false,
     );
     let csrf_cookie = build_cookie(
         config,
@@ -918,7 +918,7 @@ fn issue_admin_tokens(config: &Config, user_id: Uuid) -> Result<AdminAuthTokens,
         access_token.clone(),
         "/",
         max_age_seconds,
-        true,
+        false,
     );
     let csrf_cookie = build_cookie(config, CSRF_COOKIE, csrf_token, "/", max_age_seconds, false);
     let clear_refresh_cookie = clear_cookie(config, REFRESH_COOKIE, "/api/v1/auth/", true);
