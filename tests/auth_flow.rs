@@ -11,7 +11,7 @@ use tower::ServiceExt;
 
 use aurexai_backend::{
     models::{otp, user},
-    utils::hash::sha256_hex,
+    utils::hash::hmac_sha256_hex,
 };
 use common::{body_json, cookie_header, get_csrf, get_set_cookies, setup};
 
@@ -57,7 +57,7 @@ async fn auth_flow_signup_confirm_login_me_refresh_logout() {
         .expect("otp exists");
 
     let mut otp_active: otp::ActiveModel = otp_model.into();
-    otp_active.code_hash = sea_orm::Set(sha256_hex("123456"));
+    otp_active.code_hash = sea_orm::Set(hmac_sha256_hex("test-otp-secret", "123456"));
     otp::Entity::update(otp_active).exec(&db).await.unwrap();
 
     // Confirm OTP

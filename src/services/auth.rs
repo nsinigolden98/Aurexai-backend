@@ -162,10 +162,17 @@ impl AuthService {
             .ok_or_else(|| AppError::bad_request("Invalid email or OTP"))?;
 
         if user_model.is_email_verified {
-            return Err(AppError::bad_request("Email is already verified"));
+            return Err(AppError::bad_request("Invalid email or OTP"));
         }
 
-        OtpService::verify_email_otp(db, user_model.id, code, config.otp_max_attempts).await?;
+        OtpService::verify_email_otp(
+            db,
+            user_model.id,
+            code,
+            config.otp_max_attempts,
+            &config.otp_hash_secret,
+        )
+        .await?;
 
         let mut active: user::ActiveModel = user_model.clone().into();
         active.is_email_verified = Set(true);
@@ -207,12 +214,18 @@ impl AuthService {
         payload: ResendOtpRequest,
     ) -> Result<MessageResponse, AppError> {
         let email = normalize_email(&payload.email);
-        let user_model = find_user_by_email(db, &email)
-            .await?
-            .ok_or_else(|| AppError::not_found("User not found"))?;
+        let Some(user_model) = find_user_by_email(db, &email).await? else {
+            return Ok(MessageResponse {
+                message: "If the account exists, a new verification code has been sent."
+                    .to_string(),
+            });
+        };
 
         if user_model.is_email_verified {
-            return Err(AppError::bad_request("Email is already verified"));
+            return Ok(MessageResponse {
+                message: "If the account exists, a new verification code has been sent."
+                    .to_string(),
+            });
         }
 
         let can_resend =
@@ -242,16 +255,13 @@ impl AuthService {
             .ok_or_else(|| AppError::unauthorized("Invalid email or password"))?;
 
         if !user_model.is_email_verified {
-            return Err(AppError::forbidden(
-                "Please verify your email before logging in",
-            ));
+            return Err(AppError::unauthorized("Invalid email or password"));
         }
 
-        let password_hash = user_model.password_hash.as_ref().ok_or_else(|| {
-            AppError::bad_request(
-                "This account uses Google sign-in. Please sign in with Google or reset your password.",
-            )
-        })?;
+        let password_hash = user_model
+            .password_hash
+            .as_ref()
+            .ok_or_else(|| AppError::unauthorized("Invalid email or password"))?;
 
         if !verify_password(&payload.password, password_hash)? {
             return Err(AppError::unauthorized("Invalid email or password"));
@@ -295,16 +305,13 @@ impl AuthService {
             .ok_or_else(|| AppError::unauthorized("Invalid email or password"))?;
 
         if !user_model.is_email_verified {
-            return Err(AppError::forbidden(
-                "Please verify your email before logging in",
-            ));
+            return Err(AppError::unauthorized("Invalid email or password"));
         }
 
-        let password_hash = user_model.password_hash.as_ref().ok_or_else(|| {
-            AppError::bad_request(
-                "This account uses Google sign-in. Please sign in with Google or reset your password.",
-            )
-        })?;
+        let password_hash = user_model
+            .password_hash
+            .as_ref()
+            .ok_or_else(|| AppError::unauthorized("Invalid email or password"))?;
 
         if !verify_password(&payload.password, password_hash)? {
             return Err(AppError::unauthorized("Invalid email or password"));
@@ -317,6 +324,7 @@ impl AuthService {
                 user_model.id,
                 ttl_minutes,
                 config.otp_max_attempts,
+                &config.otp_hash_secret,
             )
             .await?;
             let to_name = format!("{} {}", user_model.name, user_model.surname);
@@ -369,17 +377,18 @@ impl AuthService {
             .await?
             .ok_or_else(|| AppError::bad_request("Invalid email or OTP"))?;
 
-        if !user_model.is_admin {
-            return Err(AppError::forbidden("Admin access required"));
-        }
-        if !user_model.is_email_verified {
-            return Err(AppError::forbidden(
-                "Please verify your email before logging in",
-            ));
+        if !user_model.is_admin || !user_model.is_email_verified {
+            return Err(AppError::bad_request("Invalid email or OTP"));
         }
 
-        OtpService::verify_admin_login_otp(db, user_model.id, code, config.otp_max_attempts)
-            .await?;
+        OtpService::verify_admin_login_otp(
+            db,
+            user_model.id,
+            code,
+            config.otp_max_attempts,
+            &config.otp_hash_secret,
+        )
+        .await?;
 
         let tokens = issue_admin_tokens(config, user_model.id)?;
         let _ = NotificationService::create_and_publish(
@@ -408,15 +417,16 @@ impl AuthService {
         payload: ResendOtpRequest,
     ) -> Result<MessageResponse, AppError> {
         let email = normalize_email(&payload.email);
-        let user_model = find_user_by_email(db, &email)
-            .await?
-            .ok_or_else(|| AppError::not_found("User not found"))?;
+        let generic = MessageResponse {
+            message: "If the admin account exists, a new verification code has been sent."
+                .to_string(),
+        };
+        let Some(user_model) = find_user_by_email(db, &email).await? else {
+            return Ok(generic);
+        };
 
-        if !user_model.is_admin {
-            return Err(AppError::forbidden("Admin access required"));
-        }
-        if !user_model.is_email_verified {
-            return Err(AppError::bad_request("Email is not verified"));
+        if !user_model.is_admin || !user_model.is_email_verified {
+            return Ok(generic);
         }
 
         let can_resend = OtpService::can_resend_admin_login_otp(
@@ -437,6 +447,7 @@ impl AuthService {
             user_model.id,
             ttl_minutes,
             config.otp_max_attempts,
+            &config.otp_hash_secret,
         )
         .await?;
         let to_name = format!("{} {}", user_model.name, user_model.surname);
@@ -797,6 +808,7 @@ impl AuthService {
             user_model.id,
             config.otp_ttl_minutes,
             config.otp_max_attempts,
+            &config.otp_hash_secret,
         )
         .await?;
         let to_name = format!("{} {}", user_model.name, user_model.surname);

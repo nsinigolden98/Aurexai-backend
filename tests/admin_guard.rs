@@ -11,7 +11,7 @@ use tower::ServiceExt;
 
 use aurexai_backend::{
     models::{otp, user},
-    utils::hash::sha256_hex,
+    utils::hash::hmac_sha256_hex,
 };
 use common::{cookie_header, get_set_cookies, setup};
 
@@ -50,7 +50,7 @@ async fn admin_guard_allows_only_staff_or_admin() {
         .unwrap()
         .unwrap();
     let mut otp_active: otp::ActiveModel = otp_model.into();
-    otp_active.code_hash = sea_orm::Set(sha256_hex("123456"));
+    otp_active.code_hash = sea_orm::Set(hmac_sha256_hex("test-otp-secret", "123456"));
     otp::Entity::update(otp_active).exec(&db).await.unwrap();
 
     let confirm_req = Request::builder()
@@ -62,6 +62,7 @@ async fn admin_guard_allows_only_staff_or_admin() {
         ))
         .unwrap();
     let confirm_res = app.clone().oneshot(confirm_req).await.unwrap();
+    assert_eq!(confirm_res.status(), StatusCode::OK);
     let cookies = get_set_cookies(&confirm_res);
     let cookie = cookie_header(&cookies);
 

@@ -439,7 +439,8 @@ pub fn create_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn(
             crate::middleware::csrf::require_csrf,
         ))
-        .layer(axum::middleware::from_fn(
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
             crate::middleware::rate_limit::limit_sensitive_auth,
         ));
 

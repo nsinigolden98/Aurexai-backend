@@ -115,6 +115,7 @@ fn test_config(database_url: String, finnhub_base_url: String) -> Config {
             "localhost:8080".to_string(),
             "127.0.0.1:8080".to_string(),
         ],
+        trusted_proxies: Vec::new(),
         access_token_secret: "test-access-secret".to_string(),
         refresh_token_secret: "test-refresh-secret".to_string(),
         access_token_ttl_minutes: 15,
@@ -136,6 +137,7 @@ fn test_config(database_url: String, finnhub_base_url: String) -> Config {
         otp_ttl_minutes: 10,
         otp_resend_cooldown_seconds: 60,
         otp_max_attempts: 5,
+        otp_hash_secret: "test-otp-secret".to_string(),
         admin_session_ttl_minutes: 60,
         admin_login_otp_ttl_minutes: 15,
     }

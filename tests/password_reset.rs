@@ -11,7 +11,7 @@ use tower::ServiceExt;
 
 use aurexai_backend::{
     models::{otp, user},
-    utils::hash::sha256_hex,
+    utils::hash::{hmac_sha256_hex, sha256_hex},
 };
 use common::setup;
 
@@ -40,7 +40,7 @@ async fn forgot_and_reset_password_flow() {
         .unwrap()
         .unwrap();
     let mut otp_active: otp::ActiveModel = otp_model.into();
-    otp_active.code_hash = sea_orm::Set(sha256_hex("123456"));
+    otp_active.code_hash = sea_orm::Set(hmac_sha256_hex("test-otp-secret", "123456"));
     otp::Entity::update(otp_active).exec(&db).await.unwrap();
 
     let confirm_req = Request::builder()

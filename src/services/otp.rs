@@ -7,7 +7,10 @@ use uuid::Uuid;
 use crate::{
     error::AppError,
     models::otp,
-    utils::{hash::sha256_hex, token::generate_otp_code},
+    utils::{
+        hash::{hmac_sha256_hex, verify_hmac_sha256_hex},
+        token::generate_otp_code,
+    },
 };
 
 pub const PURPOSE_EMAIL_VERIFICATION: &str = "email_verification";
@@ -21,6 +24,7 @@ impl OtpService {
         user_id: Uuid,
         ttl_minutes: i64,
         max_attempts: i32,
+        secret: &str,
     ) -> Result<String, AppError> {
         create_otp(
             db,
@@ -28,6 +32,7 @@ impl OtpService {
             PURPOSE_EMAIL_VERIFICATION,
             ttl_minutes,
             max_attempts,
+            secret,
         )
         .await
     }
@@ -37,8 +42,17 @@ impl OtpService {
         user_id: Uuid,
         code: &str,
         max_attempts: i32,
+        secret: &str,
     ) -> Result<(), AppError> {
-        verify_otp(db, user_id, PURPOSE_EMAIL_VERIFICATION, code, max_attempts).await
+        verify_otp(
+            db,
+            user_id,
+            PURPOSE_EMAIL_VERIFICATION,
+            code,
+            max_attempts,
+            secret,
+        )
+        .await
     }
 
     pub async fn can_resend(
@@ -54,8 +68,17 @@ impl OtpService {
         user_id: Uuid,
         ttl_minutes: i64,
         max_attempts: i32,
+        secret: &str,
     ) -> Result<String, AppError> {
-        create_otp(db, user_id, PURPOSE_ADMIN_LOGIN, ttl_minutes, max_attempts).await
+        create_otp(
+            db,
+            user_id,
+            PURPOSE_ADMIN_LOGIN,
+            ttl_minutes,
+            max_attempts,
+            secret,
+        )
+        .await
     }
 
     pub async fn verify_admin_login_otp(
@@ -63,8 +86,9 @@ impl OtpService {
         user_id: Uuid,
         code: &str,
         max_attempts: i32,
+        secret: &str,
     ) -> Result<(), AppError> {
-        verify_otp(db, user_id, PURPOSE_ADMIN_LOGIN, code, max_attempts).await
+        verify_otp(db, user_id, PURPOSE_ADMIN_LOGIN, code, max_attempts, secret).await
     }
 
     pub async fn can_resend_admin_login_otp(
@@ -82,6 +106,7 @@ async fn create_otp(
     purpose: &str,
     ttl_minutes: i64,
     max_attempts: i32,
+    secret: &str,
 ) -> Result<String, AppError> {
     let now = Utc::now();
 
@@ -107,7 +132,7 @@ async fn create_otp(
     let model = otp::ActiveModel {
         id: Set(Uuid::new_v4()),
         user_id: Set(user_id),
-        code_hash: Set(sha256_hex(&code)),
+        code_hash: Set(hmac_sha256_hex(secret, &code)),
         purpose: Set(purpose.to_string()),
         expires_at: Set(now + Duration::minutes(ttl_minutes)),
         consumed_at: Set(None),
@@ -130,6 +155,7 @@ async fn verify_otp(
     purpose: &str,
     code: &str,
     max_attempts: i32,
+    secret: &str,
 ) -> Result<(), AppError> {
     let now = Utc::now();
     let otp_model = otp::Entity::find()
@@ -160,8 +186,7 @@ async fn verify_otp(
         ));
     }
 
-    let provided_hash = sha256_hex(code);
-    if provided_hash != otp_model.code_hash {
+    if !verify_hmac_sha256_hex(secret, code, &otp_model.code_hash) {
         let attempts = otp_model.attempts + 1;
         let mut active: otp::ActiveModel = otp_model.into();
         active.attempts = Set(attempts);

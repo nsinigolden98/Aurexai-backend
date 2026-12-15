@@ -12,7 +12,7 @@ use tower::ServiceExt;
 
 use aurexai_backend::{
     models::{otp, user},
-    utils::{hash::sha256_hex, token::decode_access_token},
+    utils::{hash::hmac_sha256_hex, token::decode_access_token},
 };
 use common::{body_json, create_confirmed_user, get_set_cookies, setup};
 
@@ -34,7 +34,7 @@ async fn set_known_otp(db: &sea_orm::DatabaseConnection, user_id: uuid::Uuid, co
         .unwrap()
         .expect("active admin login OTP");
     let mut active: otp::ActiveModel = row.into();
-    active.code_hash = Set(sha256_hex(code));
+    active.code_hash = Set(hmac_sha256_hex("test-otp-secret", code));
     otp::Entity::update(active).exec(db).await.unwrap();
 }
 
@@ -170,6 +170,44 @@ async fn staff_only_account_logs_in_directly() {
     let body = body_json(res.into_body()).await;
     assert_eq!(body["otp_required"], false);
     assert!(body["user"].is_object());
+}
+
+#[tokio::test]
+#[serial]
+async fn resend_endpoints_do_not_reveal_account_existence() {
+    let Some((app, _db)) = setup().await else {
+        return;
+    };
+
+    let res = post_json(
+        &app,
+        "/api/v1/auth/resend-otp/",
+        json!({ "email": "does-not-exist@example.com" }),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::OK);
+    let body = body_json(res.into_body()).await;
+    assert!(
+        body["message"]
+            .as_str()
+            .unwrap()
+            .contains("If the account exists")
+    );
+
+    let res = post_json(
+        &app,
+        "/api/v1/auth/admin/resend-otp/",
+        json!({ "email": "does-not-exist@example.com" }),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::OK);
+    let body = body_json(res.into_body()).await;
+    assert!(
+        body["message"]
+            .as_str()
+            .unwrap()
+            .contains("If the admin account exists")
+    );
 }
 
 #[tokio::test]

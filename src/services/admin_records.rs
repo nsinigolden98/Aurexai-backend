@@ -166,11 +166,78 @@ async fn find_one(
         .ok_or_else(|| AppError::not_found("Record not found"))
 }
 
+const MAX_KEYS: usize = 50;
+const MAX_KEY_LEN: usize = 64;
+const MAX_STRING_LEN: usize = 500;
+const MAX_ARRAY_LEN: usize = 100;
+const MAX_DEPTH: usize = 4;
+
 fn require_object(payload: Value) -> Result<Map<String, Value>, AppError> {
-    payload
+    let data = payload
         .as_object()
         .cloned()
-        .ok_or_else(|| AppError::bad_request("Request body must be a JSON object"))
+        .ok_or_else(|| AppError::bad_request("Request body must be a JSON object"))?;
+    validate_object(&data)?;
+    Ok(data)
+}
+
+fn validate_object(data: &Map<String, Value>) -> Result<(), AppError> {
+    if data.len() > MAX_KEYS {
+        return Err(AppError::bad_request("Too many fields in request body"));
+    }
+    for (key, value) in data {
+        if !valid_key(key) {
+            return Err(AppError::bad_request("Invalid field name in request body"));
+        }
+        validate_value(value, 1)?;
+    }
+    Ok(())
+}
+
+fn valid_key(key: &str) -> bool {
+    let mut chars = key.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if key.len() > MAX_KEY_LEN || !(first.is_ascii_alphabetic() || first == '_') {
+        return false;
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == ' ')
+}
+
+fn validate_value(value: &Value, depth: usize) -> Result<(), AppError> {
+    if depth > MAX_DEPTH {
+        return Err(AppError::bad_request("Request body is nested too deeply"));
+    }
+    match value {
+        Value::String(s) if s.len() > MAX_STRING_LEN => {
+            Err(AppError::bad_request("String field is too long"))
+        }
+        Value::Array(items) => {
+            if items.len() > MAX_ARRAY_LEN {
+                return Err(AppError::bad_request("Too many array items"));
+            }
+            for item in items {
+                validate_value(item, depth + 1)?;
+            }
+            Ok(())
+        }
+        Value::Object(map) => validate_object_at_depth(map, depth + 1),
+        _ => Ok(()),
+    }
+}
+
+fn validate_object_at_depth(data: &Map<String, Value>, depth: usize) -> Result<(), AppError> {
+    if data.len() > MAX_KEYS {
+        return Err(AppError::bad_request("Too many fields in request body"));
+    }
+    for (key, value) in data {
+        if !valid_key(key) {
+            return Err(AppError::bad_request("Invalid field name in request body"));
+        }
+        validate_value(value, depth)?;
+    }
+    Ok(())
 }
 
 fn with_id(model: &admin_record::Model) -> Result<Value, AppError> {

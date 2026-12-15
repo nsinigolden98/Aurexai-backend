@@ -6,13 +6,13 @@ use std::{
 };
 
 use axum::{
-    extract::{ConnectInfo, Request},
+    extract::{ConnectInfo, Request, State},
     http::StatusCode,
     middleware::Next,
     response::{IntoResponse, Response},
 };
 
-use crate::{error::ErrorResponse, middleware::full_path};
+use crate::{app::AppState, error::ErrorResponse, middleware::full_path};
 
 #[derive(Clone)]
 pub struct RateLimiter {
@@ -46,11 +46,18 @@ impl RateLimiter {
     }
 }
 
-pub fn client_ip(req: &Request) -> String {
-    if let Some(forwarded) = req
-        .headers()
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
+pub fn client_ip(req: &Request, trusted_proxies: &[String]) -> String {
+    let peer_ip = req
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|ConnectInfo(addr)| addr.ip().to_string());
+
+    if let Some(peer) = &peer_ip
+        && trusted_proxies.iter().any(|proxy| proxy == peer)
+        && let Some(forwarded) = req
+            .headers()
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
         && let Some(first) = forwarded.split(',').next()
     {
         let ip = first.trim();
@@ -58,13 +65,15 @@ pub fn client_ip(req: &Request) -> String {
             return ip.to_string();
         }
     }
-    if let Some(ConnectInfo(addr)) = req.extensions().get::<ConnectInfo<SocketAddr>>() {
-        return addr.ip().to_string();
-    }
-    "unknown".to_string()
+
+    peer_ip.unwrap_or_else(|| "unknown".to_string())
 }
 
-pub async fn limit_sensitive_auth(req: Request, next: Next) -> Response {
+pub async fn limit_sensitive_auth(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
     static LIMITER: std::sync::OnceLock<RateLimiter> = std::sync::OnceLock::new();
     let limiter = LIMITER.get_or_init(|| RateLimiter::new(10, Duration::from_secs(60)));
 
@@ -90,7 +99,7 @@ pub async fn limit_sensitive_auth(req: Request, next: Next) -> Response {
         return next.run(req).await;
     }
 
-    let ip = client_ip(&req);
+    let ip = client_ip(&req, &state.config.trusted_proxies);
     let key = format!("{ip}:{path}");
     if !limiter.check(&key) {
         return (
@@ -103,4 +112,37 @@ pub async fn limit_sensitive_auth(req: Request, next: Next) -> Response {
     }
 
     next.run(req).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::Request as HttpRequest;
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+    fn req_with_peer(ip: Ipv4Addr, forwarded: Option<&str>) -> Request {
+        let mut req = HttpRequest::builder()
+            .uri("/api/v1/auth/login/")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        if let Some(forwarded) = forwarded {
+            req.headers_mut()
+                .insert("x-forwarded-for", forwarded.parse().unwrap());
+        }
+        req.extensions_mut()
+            .insert(ConnectInfo(SocketAddr::new(IpAddr::V4(ip), 1234)));
+        req
+    }
+
+    #[test]
+    fn spoofed_forwarded_header_is_ignored_from_untrusted_peer() {
+        let req = req_with_peer(Ipv4Addr::new(203, 0, 113, 10), Some("10.0.0.99"));
+        assert_eq!(client_ip(&req, &[]), "203.0.113.10");
+    }
+
+    #[test]
+    fn forwarded_header_is_used_from_trusted_proxy() {
+        let req = req_with_peer(Ipv4Addr::new(10, 0, 0, 1), Some("10.0.0.99, 10.0.0.1"));
+        assert_eq!(client_ip(&req, &["10.0.0.1".to_string()]), "10.0.0.99");
+    }
 }

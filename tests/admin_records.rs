@@ -180,4 +180,17 @@ async fn admin_records_crud_and_dashboard() {
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_json(res.into_body()).await;
     assert_eq!(body["report"], "users");
+
+    // Oversized payload is rejected
+    let long_value = "x".repeat(1000);
+    let res = request(
+        &app,
+        "POST",
+        "/api/v1/admin/strategies/",
+        &cookie,
+        Some(&csrf),
+        Some(json!({ "name": long_value })),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 }

@@ -19,7 +19,7 @@ use aurexai_backend::{
     db,
     models::{otp, user},
     services::{economic_calendar::EconomicCalendarService, email::EmailService},
-    utils::hash::sha256_hex,
+    utils::hash::hmac_sha256_hex,
 };
 
 pub fn test_config(database_url: String) -> Config {
@@ -38,6 +38,7 @@ pub fn test_config(database_url: String) -> Config {
             "localhost:8080".to_string(),
             "127.0.0.1:8080".to_string(),
         ],
+        trusted_proxies: Vec::new(),
         access_token_secret: "test-access-secret".to_string(),
         refresh_token_secret: "test-refresh-secret".to_string(),
         access_token_ttl_minutes: 15,
@@ -59,6 +60,7 @@ pub fn test_config(database_url: String) -> Config {
         otp_ttl_minutes: 10,
         otp_resend_cooldown_seconds: 60,
         otp_max_attempts: 5,
+        otp_hash_secret: "test-otp-secret".to_string(),
         admin_session_ttl_minutes: 60,
         admin_login_otp_ttl_minutes: 15,
     }
@@ -200,7 +202,7 @@ pub async fn create_confirmed_user(
         .unwrap()
         .expect("otp exists");
     let mut otp_active: otp::ActiveModel = otp_model.into();
-    otp_active.code_hash = Set(sha256_hex("123456"));
+    otp_active.code_hash = Set(hmac_sha256_hex("test-otp-secret", "123456"));
     otp::Entity::update(otp_active).exec(db).await.unwrap();
 
     let confirm_req = Request::builder()

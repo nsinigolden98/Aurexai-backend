@@ -131,9 +131,10 @@ async fn connect_and_run(
     let url = format!("{base}?token={api_key}");
     tracing::info!("connecting price alert monitor to Finnhub websocket");
 
-    let (ws_stream, _) = connect_async(&url)
-        .await
-        .map_err(|e| format!("websocket connect failed: {e}"))?;
+    let (ws_stream, _) = connect_async(&url).await.map_err(|e| {
+        let safe = e.to_string().replace(api_key, "[REDACTED]");
+        format!("websocket connect failed: {safe}")
+    })?;
 
     let (mut write, mut read) = ws_stream.split();
     let mut subscribed: HashSet<String> = HashSet::new();

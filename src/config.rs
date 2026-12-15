@@ -11,6 +11,7 @@ pub struct Config {
     pub frontend_reset_password_url: String,
     pub allowed_origins: Vec<String>,
     pub allowed_hosts: Vec<String>,
+    pub trusted_proxies: Vec<String>,
 
     pub access_token_secret: String,
     pub refresh_token_secret: String,
@@ -38,6 +39,7 @@ pub struct Config {
     pub otp_ttl_minutes: i64,
     pub otp_resend_cooldown_seconds: i64,
     pub otp_max_attempts: i32,
+    pub otp_hash_secret: String,
 
     pub admin_session_ttl_minutes: i64,
     pub admin_login_otp_ttl_minutes: i64,
@@ -66,6 +68,7 @@ impl Config {
                 format!("127.0.0.1:{app_port}"),
             ]
         });
+        let trusted_proxies = csv_env("TRUSTED_PROXIES").unwrap_or_default();
 
         let access_token_secret = required("ACCESS_TOKEN_SECRET")?;
         let refresh_token_secret = required("REFRESH_TOKEN_SECRET")?;
@@ -99,6 +102,10 @@ impl Config {
         let otp_ttl_minutes = env_i64("OTP_TTL_MINUTES", 10)?;
         let otp_resend_cooldown_seconds = env_i64("OTP_RESEND_COOLDOWN_SECONDS", 60)?;
         let otp_max_attempts = env_i32("OTP_MAX_ATTEMPTS", 5)?;
+        let otp_hash_secret = env::var("OTP_HASH_SECRET")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| access_token_secret.clone());
 
         let admin_session_ttl_minutes = env_i64("ADMIN_SESSION_TTL_MINUTES", 60)?;
         let admin_login_otp_ttl_minutes = env_i64("ADMIN_LOGIN_OTP_TTL_MINUTES", 15)?;
@@ -112,6 +119,7 @@ impl Config {
             frontend_reset_password_url,
             allowed_origins,
             allowed_hosts,
+            trusted_proxies,
             access_token_secret,
             refresh_token_secret,
             access_token_ttl_minutes,
@@ -133,6 +141,7 @@ impl Config {
             otp_ttl_minutes,
             otp_resend_cooldown_seconds,
             otp_max_attempts,
+            otp_hash_secret,
             admin_session_ttl_minutes,
             admin_login_otp_ttl_minutes,
         })

@@ -2,9 +2,12 @@ use argon2::{
     Argon2,
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
 };
+use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 
 use crate::error::AppError;
+
+type HmacSha256 = Hmac<Sha256>;
 
 pub fn hash_password(password: &str) -> Result<String, AppError> {
     let salt = SaltString::generate(&mut OsRng);
@@ -30,9 +33,53 @@ pub fn sha256_hex(input: &str) -> String {
     format!("{:x}", hasher.finalize())
 }
 
+pub fn hmac_sha256_hex(secret: &str, input: &str) -> String {
+    let mut mac =
+        HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC accepts keys of any size");
+    mac.update(input.as_bytes());
+    let bytes = mac.finalize().into_bytes();
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+pub fn verify_hmac_sha256_hex(secret: &str, input: &str, expected_hex: &str) -> bool {
+    let Some(expected) = hex_decode(expected_hex) else {
+        return false;
+    };
+    let mut mac =
+        HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC accepts keys of any size");
+    mac.update(input.as_bytes());
+    mac.verify_slice(&expected).is_ok()
+}
+
+fn hex_decode(input: &str) -> Option<Vec<u8>> {
+    if input.len() % 2 != 0 {
+        return None;
+    }
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    for pair in bytes.as_chunks::<2>().0 {
+        let hi = (pair[0] as char).to_digit(16)?;
+        let lo = (pair[1] as char).to_digit(16)?;
+        out.push(((hi << 4) | lo) as u8);
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hmac_hash_and_verify() {
+        let hash = hmac_sha256_hex("secret", "123456");
+        assert!(verify_hmac_sha256_hex("secret", "123456", &hash));
+        assert!(!verify_hmac_sha256_hex("secret", "654321", &hash));
+        assert!(!verify_hmac_sha256_hex("other", "123456", &hash));
+    }
 
     #[test]
     fn password_hash_and_verify() {
