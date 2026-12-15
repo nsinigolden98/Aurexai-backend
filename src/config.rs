@@ -75,8 +75,13 @@ impl Config {
         let access_token_ttl_minutes = env_i64("ACCESS_TOKEN_TTL_MINUTES", 15)?;
         let refresh_token_ttl_days = env_i64("REFRESH_TOKEN_TTL_DAYS", 7)?;
 
-        let cookie_secure = env_bool("COOKIE_SECURE", false)?;
+        // Cross-origin deployments need SameSite=None, which browsers only accept
+        // together with Secure. Default Secure on in production when unset.
+        let cookie_secure = env_bool("COOKIE_SECURE", app_env == "production")?;
         let cookie_samesite = env::var("COOKIE_SAMESITE").unwrap_or_else(|_| "None".to_string());
+        if cookie_samesite.eq_ignore_ascii_case("none") && !cookie_secure {
+            return Err("COOKIE_SAMESITE=None requires COOKIE_SECURE=true".to_string());
+        }
         let cookie_domain = env::var("COOKIE_DOMAIN").ok().filter(|v| !v.is_empty());
 
         let brevo_api_key = env::var("BREVO_API_KEY").unwrap_or_default();
