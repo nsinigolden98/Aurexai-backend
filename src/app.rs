@@ -303,6 +303,7 @@ pub struct AppState {
         crate::serializer::notification::NotificationResponse,
         crate::serializer::notification::NotificationListResponse,
         crate::serializer::notification::NotificationQuery,
+        crate::serializer::notification::NotificationWsQuery,
         crate::serializer::notification::MarkReadRequest,
         crate::serializer::support::CreateSupportTicketRequest,
         crate::serializer::support::SupportReplyRequest,
