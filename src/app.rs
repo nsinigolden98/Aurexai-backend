@@ -295,6 +295,7 @@ pub struct AppState {
         crate::serializer::auth::MessageResponse,
         crate::serializer::auth::AuthUserResponse,
         crate::serializer::auth::AuthResponse,
+        crate::serializer::auth::RefreshResponse,
         crate::serializer::auth::AdminLoginResponse,
         crate::serializer::admin::AdminUserResponse,
         crate::serializer::admin::AdminUsersListResponse,

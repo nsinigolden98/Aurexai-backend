@@ -202,6 +202,8 @@ impl AuthService {
             AuthResponse {
                 message: "Email verified successfully.".to_string(),
                 user: to_user_response(&verified_user),
+                access_token: Some(tokens.access_token.clone()),
+                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens,
         ))
@@ -282,6 +284,8 @@ impl AuthService {
             AuthResponse {
                 message: "Login successful.".to_string(),
                 user: to_user_response(&user_model),
+                access_token: Some(tokens.access_token.clone()),
+                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens,
         ))
@@ -354,6 +358,8 @@ impl AuthService {
             response: AuthResponse {
                 message: "Login successful.".to_string(),
                 user: to_user_response(&user_model),
+                access_token: Some(tokens.access_token.clone()),
+                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens: Box::new(tokens),
         })
@@ -405,6 +411,8 @@ impl AuthService {
             AuthResponse {
                 message: "Admin login successful.".to_string(),
                 user: to_user_response(&user_model),
+                access_token: Some(tokens.access_token.clone()),
+                refresh_token: None,
             },
             tokens,
         ))
@@ -792,6 +800,8 @@ impl AuthService {
             AuthResponse {
                 message: "Google authentication successful.".to_string(),
                 user: to_user_response(&user_model),
+                access_token: Some(tokens.access_token.clone()),
+                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens,
         ))

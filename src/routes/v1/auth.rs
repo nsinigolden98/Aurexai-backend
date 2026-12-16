@@ -12,8 +12,8 @@ use crate::{
     error::{AppError, ErrorResponse},
     serializer::auth::{
         AdminLoginResponse, AuthResponse, AuthUserResponse, ConfirmOtpRequest,
-        ForgotPasswordRequest, GoogleAuthRequest, LoginRequest, MessageResponse, ResendOtpRequest,
-        ResetPasswordRequest, SignupRequest,
+        ForgotPasswordRequest, GoogleAuthRequest, LoginRequest, MessageResponse, RefreshResponse,
+        ResendOtpRequest, ResetPasswordRequest, SignupRequest,
     },
     services::auth::{AdminLoginOutcome, AuthService},
     utils::validation::validate_payload,
@@ -260,7 +260,7 @@ pub async fn admin_resend_otp(
     tag = "Auth",
     params(("x-refresh-token" = Option<String>, Header, description = "Refresh token sent explicitly when cookies are unavailable cross-site")),
     responses(
-        (status = 200, description = "Tokens refreshed", body = MessageResponse),
+        (status = 200, description = "Tokens refreshed", body = RefreshResponse),
         (status = 401, description = "Invalid or missing refresh token", body = ErrorResponse)
     )
 )]
@@ -283,8 +283,10 @@ pub async fn refresh(
         .add(tokens.csrf_cookie);
     Ok((
         jar,
-        Json(MessageResponse {
+        Json(RefreshResponse {
             message: "Token refreshed successfully.".to_string(),
+            access_token: tokens.access_token.clone(),
+            refresh_token: tokens.refresh_token.clone(),
         }),
     ))
 }
@@ -300,10 +302,16 @@ pub async fn refresh(
 pub async fn logout(
     State(state): State<AppState>,
     jar: CookieJar,
+    headers: HeaderMap,
 ) -> Result<impl IntoResponse, AppError> {
     let refresh_cookie = jar.get("refresh_token").map(|c| c.value().to_string());
+    let refresh_header = headers
+        .get("x-refresh-token")
+        .and_then(|value| value.to_str().ok())
+        .map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty());
     let (res, clear_access, clear_refresh, clear_csrf) =
-        AuthService::logout(&state.db, &state.config, refresh_cookie).await?;
+        AuthService::logout(&state.db, &state.config, refresh_header.or(refresh_cookie)).await?;
     let jar = jar.add(clear_access).add(clear_refresh).add(clear_csrf);
     Ok((jar, Json(res)))
 }
