@@ -13,7 +13,7 @@ use aurexai_backend::{
     models::{otp, user},
     utils::hash::hmac_sha256_hex,
 };
-use common::{body_json, cookie_header, get_csrf, get_set_cookies, setup};
+use common::{body_json, cookie_header, get_set_cookies, setup};
 
 #[tokio::test]
 #[serial]
@@ -73,7 +73,6 @@ async fn auth_flow_signup_confirm_login_me_refresh_logout() {
     assert_eq!(confirm_res.status(), StatusCode::OK);
     let cookies = get_set_cookies(&confirm_res);
     let cookie = cookie_header(&cookies);
-    let csrf = get_csrf(&cookies).expect("csrf cookie");
     let body = body_json(confirm_res.into_body()).await;
     assert_eq!(body["user"]["email"], "john@example.com");
     assert!(body["user"]["referral_code"].as_str().is_some());
@@ -88,26 +87,23 @@ async fn auth_flow_signup_confirm_login_me_refresh_logout() {
     let me_res = app.clone().oneshot(me_req).await.unwrap();
     assert_eq!(me_res.status(), StatusCode::OK);
 
-    // Refresh (needs CSRF)
+    // Refresh
     let refresh_req = Request::builder()
         .method("POST")
         .uri("/api/v1/auth/refresh/")
         .header(header::COOKIE, &cookie)
-        .header("x-csrf-token", &csrf)
         .body(Body::empty())
         .unwrap();
     let refresh_res = app.clone().oneshot(refresh_req).await.unwrap();
     assert_eq!(refresh_res.status(), StatusCode::OK);
     let refresh_cookies = get_set_cookies(&refresh_res);
     let refresh_cookie = cookie_header(&refresh_cookies);
-    let refresh_csrf = get_csrf(&refresh_cookies).unwrap_or(csrf);
 
-    // Logout (needs CSRF)
+    // Logout
     let logout_req = Request::builder()
         .method("POST")
         .uri("/api/v1/auth/logout/")
         .header(header::COOKIE, &refresh_cookie)
-        .header("x-csrf-token", &refresh_csrf)
         .body(Body::empty())
         .unwrap();
     let logout_res = app.clone().oneshot(logout_req).await.unwrap();

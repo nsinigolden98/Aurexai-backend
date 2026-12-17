@@ -26,123 +26,6 @@ use crate::{
     },
 };
 
-/// Full CSRF guide shown in Swagger / ReDoc / Scalar.
-///
-/// This is intentionally kept in the OpenAPI docs (not the README) so every
-/// generated API reference includes the cookie/header contract and a working
-/// frontend example.
-pub const CSRF_DOCS: &str = r##"# CSRF protection
-
-This API uses a double-submit CSRF token. It protects unsafe requests made with
-a browser session cookie.
-
-## Rules
-
-- Unsafe methods: `POST`, `PUT`, `PATCH`, `DELETE`.
-- The server reads the `csrf_token` cookie and compares it to the
-  `X-CSRF-Token` request header.
-- The two values must match exactly. A missing or mismatched value returns
-  `403` with `{"message":"Invalid or missing CSRF token"}`.
-- `GET`, `HEAD`, and `OPTIONS` requests do not require CSRF.
-- Public auth endpoints are exempt: `signup`, `login`, `confirm-otp`,
-  `resend-otp`, `forgot-password`, `reset-password`, and `google`.
-- Every other protected unsafe endpoint requires CSRF. This includes
-  `refresh`, `logout`, admin, support, trading journal, risk management,
-  price alerts, and notification mutations.
-- `GET /api/v1/auth/csrf/` issues (or refreshes) the `csrf_token` cookie.
-  Login, signup, refresh, and Google sign-in also set it automatically.
-
-## Frontend implementation
-
-Read the cookie and send it as a header on every unsafe request. Use a single
-`fetch` wrapper so no mutation accidentally omits it.
-
-```ts
-function readCookie(name: string): string | null {
-  const prefix = `${name}=`;
-  const part = document.cookie.split('; ').find((c) => c.startsWith(prefix));
-  return part ? decodeURIComponent(part.slice(prefix.length)) : null;
-}
-
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const method = (init.method ?? 'GET').toUpperCase();
-  const headers = new Headers(init.headers);
-
-  if (init.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-    const csrf = readCookie('csrf_token');
-    if (csrf) headers.set('X-CSRF-Token', csrf);
-  }
-
-  const res = await fetch(path, {
-    ...init,
-    headers,
-    credentials: 'include', // send and receive cookies
-  });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new Error(data?.message ?? 'Request failed');
-  }
-
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
-```
-
-Example protected calls:
-
-```ts
-// GET needs no CSRF header
-await api('/api/v1/analysis/price-alert/');
-
-// POST / PATCH / DELETE automatically get X-CSRF-Token
-await api('/api/v1/analysis/price-alert/', {
-  method: 'POST',
-  body: JSON.stringify({
-    instrument: 'AAPL',
-    target_price: 250.5,
-    condition: 'price-rises-above',
-    enable: true,
-  }),
-});
-
-await api(`/api/v1/analysis/price-alert/${id}/`, {
-  method: 'PATCH',
-  body: JSON.stringify({ enable: true }),
-});
-
-await api(`/api/v1/analysis/price-alert/${id}/`, {
-  method: 'DELETE',
-});
-```
-
-If the app supports session restore or direct navigation, call
-`GET /api/v1/auth/csrf/` once on startup to guarantee the cookie exists:
-
-```ts
-await api('/api/v1/auth/csrf/');
-```
-
-## Cross-origin frontends
-
-If the frontend and backend are on different origins:
-
-- Set backend `ALLOWED_ORIGINS` to include the frontend origin.
-- Use `COOKIE_SAMESITE=None` and `COOKIE_SECURE=true`.
-- Always use `credentials: 'include'` in `fetch`.
-
-## CSRF token vs access token
-
-The CSRF token is **not** the access token. The access token is an HttpOnly JWT
-cookie used for authentication. The CSRF token is a separate random value in a
-JavaScript-readable `csrf_token` cookie, copied into the `X-CSRF-Token` header
-to prove the request came from your frontend.
-"##;
-
 #[derive(Clone)]
 pub struct AppState {
     pub db: DatabaseConnection,
@@ -170,7 +53,6 @@ pub struct AppState {
         crate::routes::v1::auth::reset_password,
         crate::routes::v1::auth::google_auth,
         crate::routes::v1::auth::me,
-        crate::routes::v1::auth::csrf_token,
         crate::routes::v1::admin::list_users,
         crate::routes::v1::admin::get_user,
         crate::routes::v1::admin::update_user,
@@ -371,7 +253,6 @@ pub struct AppState {
         (name = "Risk Management", description = "Per-user risk management settings (singleton). Percentages are stored as PostgreSQL NUMERIC and represented as decimal numbers where 1.5 means 1.5%. Supports create, read, partial update, and delete."),
         (name = "Workspace", description = "User workspace services: signals, strategies, automation, watchlist, market snapshots and overview."),
         (name = "Price Alert", description = "Per-user price alerts backed by Finnhub real-time WebSocket prices. Conditions: `price-rises-above` (triggers when price >= target) and `price-falls-below` (triggers when price <= target). Alerts are one-shot: on trigger the alert is disabled (`enable=false`) and `triggered_at` is set; PATCH `enable=true` re-arms it. Notifications are delivered as in-app + WebSocket notifications and email."),
-        (name = "CSRF", description = CSRF_DOCS),
         (name = "Notifications", description = "In-app notifications and WebSocket stream. Connect to /api/v1/notifications/ws/ with an authenticated browser/session cookie; the server pushes JSON notification objects as text frames.")
     )
 )]
@@ -456,16 +337,12 @@ pub fn create_router(state: AppState) -> Router {
             axum::http::header::AUTHORIZATION,
             axum::http::header::CONTENT_TYPE,
             axum::http::header::ORIGIN,
-            axum::http::HeaderName::from_static("x-csrf-token"),
         ])
         .allow_credentials(true);
 
     let api_v1 = Router::new()
         .route("/health/", get(health))
         .merge(routes::v1::router())
-        .layer(axum::middleware::from_fn(
-            crate::middleware::csrf::require_csrf,
-        ))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::rate_limit::limit_sensitive_auth,
@@ -499,30 +376,4 @@ pub fn create_router(state: AppState) -> Router {
         .layer(TraceLayer::new_for_http())
         .layer(cors)
         .with_state(state)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use utoipa::OpenApi;
-
-    #[test]
-    fn openapi_includes_csrf_documentation() {
-        let value = serde_json::to_value(ApiDoc::openapi()).expect("valid OpenAPI JSON");
-
-        let tags = value["tags"].as_array().expect("tags array");
-        let csrf_tag = tags
-            .iter()
-            .find(|tag| tag["name"] == "CSRF")
-            .expect("CSRF tag");
-        let tag_description = csrf_tag["description"].as_str().expect("tag description");
-        assert!(tag_description.contains("X-CSRF-Token"));
-        assert!(tag_description.contains("Frontend implementation"));
-
-        let operation_description = value["paths"]["/api/v1/auth/csrf/"]["get"]["description"]
-            .as_str()
-            .expect("operation description");
-        assert!(operation_description.contains("X-CSRF-Token"));
-        assert!(operation_description.contains("credentials: 'include'"));
-    }
 }

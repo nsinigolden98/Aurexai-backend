@@ -95,7 +95,6 @@ async fn admin_login_requires_otp_and_issues_one_hour_session() {
     assert_eq!(res.status(), StatusCode::OK);
     let cookies = get_set_cookies(&res);
     let access = cookie_value(&cookies, "access_token").expect("access cookie");
-    assert!(cookie_value(&cookies, "csrf_token").is_some());
     // No usable refresh cookie is issued.
     assert!(
         cookie_value(&cookies, "refresh_token")

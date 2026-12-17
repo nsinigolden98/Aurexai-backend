@@ -218,7 +218,7 @@ pub async fn create_confirmed_user(
 
     let set_cookies = get_set_cookies(&confirm_res);
     let cookie = cookie_header(&set_cookies);
-    let csrf = get_csrf(&set_cookies).expect("csrf cookie");
+    let csrf = String::new();
 
     if make_admin {
         let mut active: user::ActiveModel = user_model.clone().into();

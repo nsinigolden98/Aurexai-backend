@@ -34,7 +34,6 @@ pub fn router() -> Router<AppState> {
         .route("/reset-password/", post(reset_password))
         .route("/google/", post(google_auth))
         .route("/me/", get(me))
-        .route("/csrf/", get(csrf_token))
 }
 
 #[utoipa::path(
@@ -81,10 +80,7 @@ pub async fn confirm_otp(
         payload,
     )
     .await?;
-    let jar = jar
-        .add(tokens.access_cookie)
-        .add(tokens.refresh_cookie)
-        .add(tokens.csrf_cookie);
+    let jar = jar.add(tokens.access_cookie).add(tokens.refresh_cookie);
     Ok((jar, Json(res)))
 }
 
@@ -133,10 +129,7 @@ pub async fn login(
         payload,
     )
     .await?;
-    let jar = jar
-        .add(tokens.access_cookie)
-        .add(tokens.refresh_cookie)
-        .add(tokens.csrf_cookie);
+    let jar = jar.add(tokens.access_cookie).add(tokens.refresh_cookie);
     Ok((jar, Json(res)))
 }
 
@@ -180,10 +173,7 @@ pub async fn admin_login(
         )
             .into_response()),
         AdminLoginOutcome::Authenticated { response, tokens } => {
-            let jar = jar
-                .add(tokens.access_cookie)
-                .add(tokens.refresh_cookie)
-                .add(tokens.csrf_cookie);
+            let jar = jar.add(tokens.access_cookie).add(tokens.refresh_cookie);
             Ok((
                 jar,
                 Json(AdminLoginResponse {
@@ -226,7 +216,6 @@ pub async fn admin_confirm_otp(
     .await?;
     let jar = jar
         .add(tokens.access_cookie)
-        .add(tokens.csrf_cookie)
         .add(tokens.clear_refresh_cookie);
     Ok((jar, Json(res)))
 }
@@ -269,10 +258,7 @@ pub async fn refresh(
 ) -> Result<impl IntoResponse, AppError> {
     let refresh_cookie = jar.get("refresh_token").map(|c| c.value().to_string());
     let tokens = AuthService::refresh(&state.db, &state.config, refresh_cookie).await?;
-    let jar = jar
-        .add(tokens.access_cookie)
-        .add(tokens.refresh_cookie)
-        .add(tokens.csrf_cookie);
+    let jar = jar.add(tokens.access_cookie).add(tokens.refresh_cookie);
     Ok((
         jar,
         Json(MessageResponse {
@@ -294,9 +280,9 @@ pub async fn logout(
     jar: CookieJar,
 ) -> Result<impl IntoResponse, AppError> {
     let refresh_cookie = jar.get("refresh_token").map(|c| c.value().to_string());
-    let (res, clear_access, clear_refresh, clear_csrf) =
+    let (res, clear_access, clear_refresh) =
         AuthService::logout(&state.db, &state.config, refresh_cookie).await?;
-    let jar = jar.add(clear_access).add(clear_refresh).add(clear_csrf);
+    let jar = jar.add(clear_access).add(clear_refresh);
     Ok((jar, Json(res)))
 }
 
@@ -367,10 +353,7 @@ pub async fn google_auth(
         payload,
     )
     .await?;
-    let jar = jar
-        .add(tokens.access_cookie)
-        .add(tokens.refresh_cookie)
-        .add(tokens.csrf_cookie);
+    let jar = jar.add(tokens.access_cookie).add(tokens.refresh_cookie);
     Ok((jar, Json(res)))
 }
 
@@ -390,24 +373,4 @@ pub async fn me(
     let access_cookie = jar.get("access_token").map(|c| c.value().to_string());
     let res = AuthService::me(&state.db, access_cookie, &state.config).await?;
     Ok(Json(res))
-}
-
-#[utoipa::path(
-    get,
-    path = "/api/v1/auth/csrf/",
-    tag = "Auth",
-    tags = ["CSRF"],
-    description = crate::app::CSRF_DOCS,
-    responses(
-        (status = 200, description = "CSRF cookie issued", body = MessageResponse)
-    )
-)]
-pub async fn csrf_token(State(state): State<AppState>, jar: CookieJar) -> impl IntoResponse {
-    let jar = jar.add(crate::services::auth::issue_csrf_cookie(&state.config));
-    (
-        jar,
-        Json(MessageResponse {
-            message: "CSRF cookie set".to_string(),
-        }),
-    )
 }

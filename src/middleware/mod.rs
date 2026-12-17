@@ -3,7 +3,6 @@ use axum::extract::{OriginalUri, Request};
 pub mod admin_docs;
 pub mod allowed_hosts;
 pub mod auth;
-pub mod csrf;
 pub mod rate_limit;
 
 /// Full request path, including any prefixes stripped by `Router::nest`.

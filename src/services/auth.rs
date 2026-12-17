@@ -27,20 +27,17 @@ use crate::{
 
 const ACCESS_COOKIE: &str = "access_token";
 const REFRESH_COOKIE: &str = "refresh_token";
-const CSRF_COOKIE: &str = "csrf_token";
 
 pub struct AuthTokens {
     pub access_token: String,
     pub refresh_token: String,
     pub access_cookie: Cookie<'static>,
     pub refresh_cookie: Cookie<'static>,
-    pub csrf_cookie: Cookie<'static>,
 }
 
 pub struct AdminAuthTokens {
     pub access_token: String,
     pub access_cookie: Cookie<'static>,
-    pub csrf_cookie: Cookie<'static>,
     pub clear_refresh_cookie: Cookie<'static>,
 }
 
@@ -515,15 +512,7 @@ impl AuthService {
         db: &DatabaseConnection,
         config: &Config,
         refresh_cookie: Option<String>,
-    ) -> Result<
-        (
-            MessageResponse,
-            Cookie<'static>,
-            Cookie<'static>,
-            Cookie<'static>,
-        ),
-        AppError,
-    > {
+    ) -> Result<(MessageResponse, Cookie<'static>, Cookie<'static>), AppError> {
         if let Some(refresh_token_value) = refresh_cookie {
             let token_hash = sha256_hex(&refresh_token_value);
             if let Some(stored) = refresh_token::Entity::find()
@@ -547,7 +536,6 @@ impl AuthService {
             },
             clear_cookie(config, ACCESS_COOKIE, "/", true),
             clear_cookie(config, REFRESH_COOKIE, "/api/v1/auth/", true),
-            clear_cookie(config, CSRF_COOKIE, "/", false),
         ))
     }
 
@@ -869,7 +857,6 @@ async fn issue_tokens(
         .await
         .map_err(|e| AppError::internal(format!("db error: {e}")))?;
 
-    let csrf_token = generate_random_token();
     let access_cookie = build_cookie(
         config,
         ACCESS_COOKIE,
@@ -886,21 +873,11 @@ async fn issue_tokens(
         config.refresh_token_ttl_days * 24 * 60 * 60,
         true,
     );
-    let csrf_cookie = build_cookie(
-        config,
-        CSRF_COOKIE,
-        csrf_token,
-        "/",
-        config.refresh_token_ttl_days * 24 * 60 * 60,
-        false,
-    );
-
     Ok(AuthTokens {
         access_token,
         refresh_token: refresh_token_value,
         access_cookie,
         refresh_cookie,
-        csrf_cookie,
     })
 }
 
@@ -909,7 +886,6 @@ async fn issue_tokens(
 fn issue_admin_tokens(config: &Config, user_id: Uuid) -> Result<AdminAuthTokens, AppError> {
     let ttl_minutes = config.admin_session_ttl_minutes;
     let access_token = create_access_token(user_id, &config.access_token_secret, ttl_minutes)?;
-    let csrf_token = generate_random_token();
     let max_age_seconds = ttl_minutes * 60;
 
     let access_cookie = build_cookie(
@@ -920,13 +896,11 @@ fn issue_admin_tokens(config: &Config, user_id: Uuid) -> Result<AdminAuthTokens,
         max_age_seconds,
         true,
     );
-    let csrf_cookie = build_cookie(config, CSRF_COOKIE, csrf_token, "/", max_age_seconds, false);
     let clear_refresh_cookie = clear_cookie(config, REFRESH_COOKIE, "/api/v1/auth/", true);
 
     Ok(AdminAuthTokens {
         access_token,
         access_cookie,
-        csrf_cookie,
         clear_refresh_cookie,
     })
 }
@@ -1014,17 +988,6 @@ async fn find_user_by_email(
         .one(db)
         .await
         .map_err(|e| AppError::internal(format!("db error: {e}")))
-}
-
-pub fn issue_csrf_cookie(config: &Config) -> Cookie<'static> {
-    build_cookie(
-        config,
-        CSRF_COOKIE,
-        generate_random_token(),
-        "/",
-        config.refresh_token_ttl_days * 24 * 60 * 60,
-        false,
-    )
 }
 
 pub fn to_user_response(user: &user::Model) -> AuthUserResponse {
