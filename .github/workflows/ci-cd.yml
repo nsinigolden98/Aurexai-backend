@@ -110,11 +110,9 @@ jobs:
             set -euo pipefail
             cd "$HOME/Aurexai-backend"
 
-            curl -fsSL -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-              "https://api.github.com/repos/${{ github.repository }}/contents/docker-compose.yml?ref=main" \
-              | python3 -c "import sys,json,base64;sys.stdout.write(base64.b64decode(json.load(sys.stdin)['content']).decode())" \
-              > docker-compose.yml.new
-            mv docker-compose.yml.new docker-compose.yml
+            git checkout main
+            git fetch origin
+            git reset --hard origin/main
 
             printf '%s' "${{ secrets.GITHUB_TOKEN }}" | \
               docker login ghcr.io -u "${{ github.actor }}" --password-stdin

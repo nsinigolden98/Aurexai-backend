@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
 
 if [ -d .git ]; then
-  GIT_TERMINAL_PROMPT=0 git pull --ff-only --quiet 2>/dev/null || true
+  GIT_TERMINAL_PROMPT=0 git pull --ff-only --quiet
 fi
 
 log "pulling latest image"
