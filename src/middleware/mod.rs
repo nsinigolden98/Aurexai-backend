@@ -1,5 +1,6 @@
 use axum::extract::{OriginalUri, Request};
 
+pub mod admin_docs;
 pub mod allowed_hosts;
 pub mod auth;
 pub mod csrf;

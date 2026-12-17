@@ -444,13 +444,18 @@ pub fn create_router(state: AppState) -> Router {
             crate::middleware::rate_limit::limit_sensitive_auth,
         ));
 
-    let mut router = Router::new()
+    let docs = Router::new()
         .merge(SwaggerUi::new("/docs").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .route("/redoc", get(redoc))
         .route("/redoc/", get(redoc))
         .route("/scalar", get(scalar))
         .route("/scalar/", get(scalar))
-        .nest("/api/v1", api_v1);
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::admin_docs::require_admin_docs,
+        ));
+
+    let mut router = Router::new().merge(docs).nest("/api/v1", api_v1);
 
     let admin_dist = std::path::Path::new("admin/dist");
     if admin_dist.exists() {
