@@ -1,6 +1,14 @@
-# Production compose: pulls image from GHCR.
+# Production compose: pulls the backend image from GHCR.
 # For local/VPS source build:
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# First-time TLS:
+#   1. Point api.aurexai.win to this VPS (DNS only, no proxy).
+#   2. docker compose up -d nginx
+#   3. docker compose run --rm --entrypoint certbot certbot certonly \
+#        --webroot -w /var/www/certbot -d api.aurexai.win \
+#        --email admin@aurexai.win --agree-tos --no-eff-email
+#   4. nginx switches to HTTPS automatically when the cert appears.
 
 name: aurexai-backend
 
@@ -31,12 +39,8 @@ services:
       APP_HOST: 0.0.0.0
       APP_PORT: 8000
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-aurexai}
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./certbot/conf:/etc/letsencrypt:ro
-      - ./certbot/www:/var/www/certbot:ro
+    expose:
+      - "8000"
     depends_on:
       db:
         condition: service_healthy
@@ -46,6 +50,44 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/aurexai.conf:ro
+      - ./nginx-bootstrap.conf:/etc/nginx/bootstrap.conf:ro
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - app
+    restart: unless-stopped
+    command: >
+      /bin/sh -c '
+      if [ -f /etc/letsencrypt/live/api.aurexai.win/fullchain.pem ]; then
+        cp /etc/nginx/aurexai.conf /etc/nginx/nginx.conf;
+      else
+        cp /etc/nginx/bootstrap.conf /etc/nginx/nginx.conf;
+      fi;
+      while :; do
+        if [ -f /etc/letsencrypt/live/api.aurexai.win/fullchain.pem ] && [ ! -f /tmp/https-active ]; then
+          cp /etc/nginx/aurexai.conf /etc/nginx/nginx.conf;
+          nginx -t && nginx -s reload && touch /tmp/https-active;
+        fi;
+        sleep 10;
+      done &
+      while :; do sleep 6h & wait $${!}; nginx -s reload; done &
+      nginx -g "daemon off;"'
+
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done;'"
+    restart: unless-stopped
 
 volumes:
   postgres_data:

@@ -45,27 +45,25 @@ RUN npm run build
 
 FROM debian:bookworm-slim AS runtime
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl nginx supervisor \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -u 10001 appuser \
-    && mkdir -p /app /var/www/certbot \
-    && rm -f /etc/nginx/sites-enabled/default
+    && mkdir -p /app \
+    && chown -R appuser:appuser /app
 
 WORKDIR /app
 COPY --from=builder --chown=appuser:appuser /app/target/release/aurexai-backend /app/aurexai-backend
 COPY --from=builder --chown=appuser:appuser /app/BUILD_INFO /app/BUILD_INFO
 COPY --from=frontend --chown=appuser:appuser /admin/dist /app/admin/dist
-COPY nginx.conf /etc/nginx/conf.d/aurexai.conf
-COPY docker/supervisord.conf /etc/supervisor/conf.d/aurexai.conf
 
+USER appuser
 ENV APP_HOST=0.0.0.0 \
     APP_PORT=8000 \
     RUST_LOG=info
 
-EXPOSE 80 443
+EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://127.0.0.1:${APP_PORT:-8000}/api/v1/health/ || exit 1
 
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/aurexai.conf"]
+CMD ["/app/aurexai-backend"]

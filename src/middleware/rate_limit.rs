@@ -53,7 +53,9 @@ pub fn client_ip(req: &Request, trusted_proxies: &[String]) -> String {
         .map(|ConnectInfo(addr)| addr.ip().to_string());
 
     if let Some(peer) = &peer_ip
-        && trusted_proxies.iter().any(|proxy| proxy == peer)
+        && trusted_proxies
+            .iter()
+            .any(|proxy| proxy == "*" || proxy == peer)
         && let Some(forwarded) = req
             .headers()
             .get("x-forwarded-for")
