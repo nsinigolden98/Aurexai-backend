@@ -58,12 +58,12 @@ COPY --from=frontend --chown=appuser:appuser /admin/dist /app/admin/dist
 
 USER appuser
 ENV APP_HOST=0.0.0.0 \
-    APP_PORT=8080 \
+    APP_PORT=8000 \
     RUST_LOG=info
 
-EXPOSE 8080
+EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:${APP_PORT:-8080}/api/v1/health/ || exit 1
+    CMD curl -fsS http://127.0.0.1:${APP_PORT:-8000}/api/v1/health/ || exit 1
 
 CMD ["/app/aurexai-backend"]
