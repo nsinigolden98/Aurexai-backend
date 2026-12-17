@@ -202,8 +202,6 @@ impl AuthService {
             AuthResponse {
                 message: "Email verified successfully.".to_string(),
                 user: to_user_response(&verified_user),
-                access_token: Some(tokens.access_token.clone()),
-                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens,
         ))
@@ -284,8 +282,6 @@ impl AuthService {
             AuthResponse {
                 message: "Login successful.".to_string(),
                 user: to_user_response(&user_model),
-                access_token: Some(tokens.access_token.clone()),
-                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens,
         ))
@@ -358,8 +354,6 @@ impl AuthService {
             response: AuthResponse {
                 message: "Login successful.".to_string(),
                 user: to_user_response(&user_model),
-                access_token: Some(tokens.access_token.clone()),
-                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens: Box::new(tokens),
         })
@@ -411,8 +405,6 @@ impl AuthService {
             AuthResponse {
                 message: "Admin login successful.".to_string(),
                 user: to_user_response(&user_model),
-                access_token: Some(tokens.access_token.clone()),
-                refresh_token: None,
             },
             tokens,
         ))
@@ -800,8 +792,6 @@ impl AuthService {
             AuthResponse {
                 message: "Google authentication successful.".to_string(),
                 user: to_user_response(&user_model),
-                access_token: Some(tokens.access_token.clone()),
-                refresh_token: Some(tokens.refresh_token.clone()),
             },
             tokens,
         ))
@@ -886,7 +876,7 @@ async fn issue_tokens(
         access_token.clone(),
         "/",
         config.access_token_ttl_minutes * 60,
-        false,
+        true,
     );
     let refresh_cookie = build_cookie(
         config,
@@ -894,7 +884,7 @@ async fn issue_tokens(
         refresh_token_value.clone(),
         "/api/v1/auth/",
         config.refresh_token_ttl_days * 24 * 60 * 60,
-        false,
+        true,
     );
     let csrf_cookie = build_cookie(
         config,
@@ -928,7 +918,7 @@ fn issue_admin_tokens(config: &Config, user_id: Uuid) -> Result<AdminAuthTokens,
         access_token.clone(),
         "/",
         max_age_seconds,
-        false,
+        true,
     );
     let csrf_cookie = build_cookie(config, CSRF_COOKIE, csrf_token, "/", max_age_seconds, false);
     let clear_refresh_cookie = clear_cookie(config, REFRESH_COOKIE, "/api/v1/auth/", true);

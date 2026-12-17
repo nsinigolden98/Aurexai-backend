@@ -82,17 +82,6 @@ pub struct AuthUserResponse {
 pub struct AuthResponse {
     pub message: String,
     pub user: AuthUserResponse,
-    /// Returned for cross-origin clients that cannot rely on browser cookies.
-    pub access_token: Option<String>,
-    /// Returned for cross-origin clients that cannot rely on browser cookies.
-    pub refresh_token: Option<String>,
-}
-
-#[derive(Debug, Serialize, ToSchema)]
-pub struct RefreshResponse {
-    pub message: String,
-    pub access_token: String,
-    pub refresh_token: String,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

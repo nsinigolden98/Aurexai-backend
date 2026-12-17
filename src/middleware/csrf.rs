@@ -1,6 +1,6 @@
 use axum::{
     extract::Request,
-    http::{Method, StatusCode, header::AUTHORIZATION},
+    http::{Method, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -36,15 +36,7 @@ pub async fn require_csrf(req: Request, next: Next) -> Response {
         Method::POST | Method::PUT | Method::PATCH | Method::DELETE
     );
 
-    // Bearer-authenticated requests do not rely on browser cookies, so they
-    // do not need double-submit CSRF protection.
-    let has_bearer = req
-        .headers()
-        .get(AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.starts_with("Bearer "));
-
-    if !is_unsafe || is_public_auth_path(&path) || has_bearer {
+    if !is_unsafe || is_public_auth_path(&path) {
         return next.run(req).await;
     }
 
@@ -112,30 +104,5 @@ mod tests {
 
         let res = app.oneshot(req).await.unwrap();
         assert_eq!(res.status(), StatusCode::FORBIDDEN);
-    }
-}
-
-#[cfg(test)]
-mod bearer_tests {
-    use super::*;
-    use axum::{Router, body::Body, http::Request, middleware::from_fn, routing::post};
-    use tower::ServiceExt;
-
-    #[tokio::test]
-    async fn bearer_request_skips_csrf() {
-        let inner = Router::new()
-            .route("/support/", post(|| async { StatusCode::OK }))
-            .layer(from_fn(require_csrf));
-        let app = Router::new().nest("/api/v1", inner);
-
-        let req = Request::builder()
-            .method("POST")
-            .uri("/api/v1/support/")
-            .header("authorization", "Bearer some-token")
-            .body(Body::empty())
-            .unwrap();
-
-        let res = app.oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
     }
 }

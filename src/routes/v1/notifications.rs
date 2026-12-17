@@ -7,7 +7,6 @@ use axum::{
     response::IntoResponse,
     routing::{get, post},
 };
-use axum_extra::extract::CookieJar;
 use futures::{SinkExt, StreamExt};
 use uuid::Uuid;
 
@@ -17,9 +16,8 @@ use crate::{
     middleware::auth::CurrentUser,
     serializer::notification::{
         MarkReadRequest, NotificationListResponse, NotificationQuery, NotificationResponse,
-        NotificationWsQuery,
     },
-    services::{auth::authenticate_access_token, notification::NotificationService},
+    services::notification::NotificationService,
 };
 
 pub fn router() -> Router<AppState> {
@@ -100,26 +98,17 @@ pub async fn mark_all_read(
     get,
     path = "/api/v1/notifications/ws/",
     tag = "Notifications",
-    params(("access_token" = Option<String>, Query, description = "Access token for clients that cannot send Authorization headers on WebSocket handshakes")),
     responses(
-        (status = 101, description = "WebSocket upgrade. Authenticate via access_token cookie or query parameter. Server sends JSON notification objects as text messages."),
+        (status = 101, description = "WebSocket upgrade. Authenticate via access_token cookie. Server sends JSON notification objects as text messages."),
         (status = 401, description = "Unauthorized", body = ErrorResponse)
     )
 )]
 pub async fn ws_notifications(
     ws: WebSocketUpgrade,
     State(state): State<AppState>,
-    jar: CookieJar,
-    Query(query): Query<NotificationWsQuery>,
+    CurrentUser(user): CurrentUser,
 ) -> impl IntoResponse {
-    let cookie = jar.get("access_token").map(|c| c.value().to_string());
-    let token = query.access_token.or(cookie);
-    let user = match authenticate_access_token(&state.db, &state.config, token).await {
-        Ok(user) => user,
-        Err(err) => return err.into_response(),
-    };
     ws.on_upgrade(move |socket| handle_socket(socket, state, user.id))
-        .into_response()
 }
 
 async fn handle_socket(socket: WebSocket, state: AppState, user_id: Uuid) {

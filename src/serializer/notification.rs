@@ -19,12 +19,6 @@ pub struct NotificationQuery {
     pub per_page: Option<u64>,
 }
 
-#[derive(Debug, Deserialize, ToSchema)]
-pub struct NotificationWsQuery {
-    /// Access token for browser clients that cannot send Authorization headers on WebSocket handshakes.
-    pub access_token: Option<String>,
-}
-
 #[derive(Debug, Serialize, ToSchema)]
 pub struct NotificationListResponse {
     pub notifications: Vec<NotificationResponse>,

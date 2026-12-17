@@ -295,7 +295,6 @@ pub struct AppState {
         crate::serializer::auth::MessageResponse,
         crate::serializer::auth::AuthUserResponse,
         crate::serializer::auth::AuthResponse,
-        crate::serializer::auth::RefreshResponse,
         crate::serializer::auth::AdminLoginResponse,
         crate::serializer::admin::AdminUserResponse,
         crate::serializer::admin::AdminUsersListResponse,
@@ -303,7 +302,6 @@ pub struct AppState {
         crate::serializer::notification::NotificationResponse,
         crate::serializer::notification::NotificationListResponse,
         crate::serializer::notification::NotificationQuery,
-        crate::serializer::notification::NotificationWsQuery,
         crate::serializer::notification::MarkReadRequest,
         crate::serializer::support::CreateSupportTicketRequest,
         crate::serializer::support::SupportReplyRequest,
@@ -432,7 +430,6 @@ pub fn create_router(state: AppState) -> Router {
             axum::http::header::CONTENT_TYPE,
             axum::http::header::ORIGIN,
             axum::http::HeaderName::from_static("x-csrf-token"),
-            axum::http::HeaderName::from_static("x-refresh-token"),
         ])
         .allow_credentials(true);
 
