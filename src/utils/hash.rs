@@ -56,7 +56,7 @@ pub fn verify_hmac_sha256_hex(secret: &str, input: &str, expected_hex: &str) -> 
 }
 
 fn hex_decode(input: &str) -> Option<Vec<u8>> {
-    if input.len() % 2 != 0 {
+    if !input.len().is_multiple_of(2) {
         return None;
     }
     let bytes = input.as_bytes();
