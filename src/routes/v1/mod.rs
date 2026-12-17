@@ -11,6 +11,7 @@ pub mod price_alert;
 pub mod risk_management;
 pub mod support;
 pub mod trading_journal;
+pub mod workspace;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -19,4 +20,5 @@ pub fn router() -> Router<AppState> {
         .nest("/notifications/", notifications::router())
         .nest("/support/", support::router())
         .nest("/analysis/", analysis::router())
+        .nest("/workspace/", workspace::router())
 }

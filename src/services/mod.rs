@@ -11,3 +11,4 @@ pub mod price_alert_monitor;
 pub mod risk_management;
 pub mod support;
 pub mod trading_journal;
+pub mod workspace;

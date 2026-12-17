@@ -11,3 +11,7 @@ pub mod support_message;
 pub mod support_ticket;
 pub mod trading_journal_entry;
 pub mod user;
+pub mod workspace_automation;
+pub mod workspace_signal;
+pub mod workspace_strategy;
+pub mod workspace_watchlist;
