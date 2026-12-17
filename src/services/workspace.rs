@@ -407,7 +407,7 @@ impl WorkspaceService {
 
     // Market fallback dataset
 
-    pub fn quotes() -> Vec<MarketQuoteResponse> {
+    pub fn fallback_quotes() -> Vec<MarketQuoteResponse> {
         FALLBACK_QUOTES
             .iter()
             .map(|(pair, name, price, change, spread)| MarketQuoteResponse {

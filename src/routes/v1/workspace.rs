@@ -16,7 +16,7 @@ use crate::{
         MarketQuoteResponse, OverviewResponse, SignalResponse, StrategyResponse,
         UpdateSignalStatusRequest, UpdateStrategyRequest, WatchlistItemResponse,
     },
-    services::workspace::WorkspaceService,
+    services::{market_data::MarketDataService, workspace::WorkspaceService},
 };
 
 #[derive(Debug, Deserialize)]
@@ -205,10 +205,10 @@ pub async fn remove_watchlist(
 #[utoipa::path(get, path = "/api/v1/workspace/markets/quotes/", tag = "Workspace",
     responses((status = 200, description = "Market quotes", body = Vec<MarketQuoteResponse>)))]
 pub async fn market_quotes(
-    _state: State<AppState>,
+    State(state): State<AppState>,
     CurrentUser(_user): CurrentUser,
 ) -> Result<Json<Vec<MarketQuoteResponse>>, AppError> {
-    Ok(Json(WorkspaceService::quotes()))
+    Ok(Json(MarketDataService::quotes(&state.config).await))
 }
 
 #[utoipa::path(get, path = "/api/v1/workspace/markets/candles/", tag = "Workspace",
