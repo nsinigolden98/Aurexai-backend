@@ -1,7 +1,11 @@
 use axum::{
     Json, Router,
-    extract::{Path, Query, State},
+    extract::{
+        Path, Query, State,
+        ws::{Message, WebSocket, WebSocketUpgrade},
+    },
     http::StatusCode,
+    response::IntoResponse,
     routing::{delete, get, patch},
 };
 use serde::Deserialize;
@@ -13,14 +17,26 @@ use crate::{
     middleware::auth::CurrentUser,
     serializer::workspace::{
         AddWatchlistRequest, AutomationSettingsResponse, CandlePointResponse, CreateSignalRequest,
-        MarketQuoteResponse, OverviewResponse, SignalResponse, StrategyResponse,
-        UpdateSignalStatusRequest, UpdateStrategyRequest, WatchlistItemResponse,
+        InstrumentSearchItem, MarketQuoteResponse, OverviewResponse, SignalResponse,
+        StrategyResponse, UpdateSignalStatusRequest, UpdateStrategyRequest, WatchlistItemResponse,
     },
-    services::{market_data::MarketDataService, workspace::WorkspaceService},
+    services::{
+        market_data::MarketDataService, market_stream::MarketStream, workspace::WorkspaceService,
+    },
 };
 
 #[derive(Debug, Deserialize)]
 pub struct CandleQuery {
+    pub symbol: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SearchQuery {
+    pub q: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct QuoteQuery {
     pub symbol: Option<String>,
 }
 
@@ -40,7 +56,10 @@ pub fn router() -> Router<AppState> {
         .route("/watchlist/", get(list_watchlist).post(add_watchlist))
         .route("/watchlist/{symbol}/", delete(remove_watchlist))
         .route("/markets/quotes/", get(market_quotes))
+        .route("/markets/search/", get(search_instruments))
+        .route("/markets/quote/", get(symbol_quote))
         .route("/markets/candles/", get(market_candles))
+        .route("/markets/stream/", get(market_stream_ws))
 }
 
 #[utoipa::path(get, path = "/api/v1/workspace/overview/", tag = "Workspace",
@@ -221,4 +240,83 @@ pub async fn market_candles(
     Ok(Json(WorkspaceService::candles(
         query.symbol.as_deref().unwrap_or("EUR/USD"),
     )))
+}
+
+#[utoipa::path(get, path = "/api/v1/workspace/markets/search/", tag = "Workspace",
+    params(("q" = Option<String>, Query, description = "Instrument search query")),
+    responses((status = 200, description = "Instrument search results", body = Vec<InstrumentSearchItem>)))]
+pub async fn search_instruments(
+    State(state): State<AppState>,
+    CurrentUser(_user): CurrentUser,
+    Query(query): Query<SearchQuery>,
+) -> Result<Json<Vec<InstrumentSearchItem>>, AppError> {
+    Ok(Json(
+        MarketDataService::search(&state.config, query.q.as_deref().unwrap_or("")).await,
+    ))
+}
+
+#[utoipa::path(get, path = "/api/v1/workspace/markets/quote/", tag = "Workspace",
+    params(("symbol" = Option<String>, Query, description = "Finnhub symbol")),
+    responses((status = 200, description = "Live quote", body = MarketQuoteResponse),
+              (status = 503, description = "Provider unavailable", body = ErrorResponse)))]
+pub async fn symbol_quote(
+    State(state): State<AppState>,
+    CurrentUser(_user): CurrentUser,
+    Query(query): Query<QuoteQuery>,
+) -> Result<Json<MarketQuoteResponse>, AppError> {
+    let symbol = query
+        .symbol
+        .as_deref()
+        .ok_or_else(|| AppError::bad_request("symbol is required"))?;
+    Ok(Json(
+        MarketDataService::quote_for_symbol(&state.config, symbol).await?,
+    ))
+}
+
+#[utoipa::path(get, path = "/api/v1/workspace/markets/stream/", tag = "Workspace",
+    responses((status = 101, description = "WebSocket stream of live price updates")))]
+pub async fn market_stream_ws(
+    ws: WebSocketUpgrade,
+    State(state): State<AppState>,
+    CurrentUser(_user): CurrentUser,
+) -> impl IntoResponse {
+    ws.on_upgrade(move |socket| handle_market_socket(socket, state.market_stream.clone()))
+}
+
+async fn handle_market_socket(mut socket: WebSocket, stream: MarketStream) {
+    for update in stream.snapshot().await {
+        if socket
+            .send(Message::Text(
+                serde_json::to_string(&update).unwrap_or_default().into(),
+            ))
+            .await
+            .is_err()
+        {
+            return;
+        }
+    }
+
+    let mut rx = stream.subscribe();
+    loop {
+        tokio::select! {
+            update = rx.recv() => {
+                match update {
+                    Ok(update) => {
+                        let text = serde_json::to_string(&update).unwrap_or_default();
+                        if socket.send(Message::Text(text.into())).await.is_err() {
+                            return;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
+                }
+            }
+            message = socket.recv() => {
+                match message {
+                    Some(Ok(Message::Close(_))) | None => return,
+                    _ => {}
+                }
+            }
+        }
+    }
 }

@@ -52,7 +52,7 @@ const DEFAULT_STRATEGIES: [(&str, &str, &str, bool); 5] = [
     ),
 ];
 
-const FALLBACK_QUOTES: [(&str, &str, f64, f64, &str); 6] = [
+const FALLBACK_QUOTES: [(&str, &str, f64, f64, &str); 10] = [
     ("EUR/USD", "Euro / US Dollar", 1.08426, 0.24, "0.8"),
     (
         "GBP/USD",
@@ -71,6 +71,16 @@ const FALLBACK_QUOTES: [(&str, &str, f64, f64, &str); 6] = [
         "1.0",
     ),
     ("BTC/USD", "Bitcoin / US Dollar", 67428.5, 1.42, "8.5"),
+    ("ETH/USD", "Ethereum / US Dollar", 3520.4, 0.88, "1.8"),
+    ("SOL/USD", "Solana / US Dollar", 172.35, -0.42, "0.6"),
+    (
+        "USD/CAD",
+        "US Dollar / Canadian Dollar",
+        1.3612,
+        0.12,
+        "1.2",
+    ),
+    ("USD/CHF", "US Dollar / Swiss Franc", 0.8914, -0.08, "1.4"),
 ];
 
 pub struct WorkspaceService;

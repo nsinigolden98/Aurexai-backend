@@ -196,7 +196,7 @@ async fn workspace_services_work() {
     .await;
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_json(res.into_body()).await;
-    assert_eq!(body.as_array().unwrap().len(), 6);
+    assert_eq!(body.as_array().unwrap().len(), 10);
 
     let res = req(
         &app,

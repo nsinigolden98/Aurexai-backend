@@ -5,6 +5,7 @@ pub mod economic_calendar;
 pub mod email;
 pub mod google;
 pub mod market_data;
+pub mod market_stream;
 pub mod notification;
 pub mod otp;
 pub mod price_alert;

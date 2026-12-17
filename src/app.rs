@@ -22,7 +22,8 @@ use crate::{
     routes,
     services::{
         economic_calendar::EconomicCalendarService, email::EmailService,
-        notification::NotificationManager, price_alert_monitor::PriceAlertMonitorHandle,
+        market_stream::MarketStream, notification::NotificationManager,
+        price_alert_monitor::PriceAlertMonitorHandle,
     },
 };
 
@@ -34,6 +35,7 @@ pub struct AppState {
     pub notification_manager: NotificationManager,
     pub economic_calendar_service: EconomicCalendarService,
     pub price_alert_monitor: PriceAlertMonitorHandle,
+    pub market_stream: MarketStream,
 }
 
 #[derive(OpenApi)]
@@ -175,7 +177,10 @@ pub struct AppState {
         crate::routes::v1::workspace::add_watchlist,
         crate::routes::v1::workspace::remove_watchlist,
         crate::routes::v1::workspace::market_quotes,
+        crate::routes::v1::workspace::search_instruments,
+        crate::routes::v1::workspace::symbol_quote,
         crate::routes::v1::workspace::market_candles,
+        crate::routes::v1::workspace::market_stream_ws,
     ),
     components(schemas(
         ErrorResponse,
@@ -239,6 +244,7 @@ pub struct AppState {
         crate::serializer::workspace::WatchlistItemResponse,
         crate::serializer::workspace::AddWatchlistRequest,
         crate::serializer::workspace::MarketQuoteResponse,
+        crate::serializer::workspace::InstrumentSearchItem,
         crate::serializer::workspace::CandlePointResponse,
         crate::serializer::workspace::OverviewResponse,
     )),

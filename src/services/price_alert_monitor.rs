@@ -13,7 +13,8 @@ use crate::{
     models::user,
     serializer::price_alert::PriceAlertCondition,
     services::{
-        email::EmailService, notification::NotificationService, price_alert::PriceAlertService,
+        email::EmailService, market_data::MarketDataService, market_stream::MarketStream,
+        notification::NotificationService, price_alert::PriceAlertService,
     },
 };
 
@@ -64,6 +65,7 @@ pub fn spawn(
     config: Arc<Config>,
     email_service: EmailService,
     notification_manager: crate::services::notification::NotificationManager,
+    market_stream: MarketStream,
 ) -> PriceAlertMonitorHandle {
     let Some(api_key) = config.finnhub_api_key.clone() else {
         tracing::info!("FINNHUB_API_KEY not set; price alert monitor disabled");
@@ -78,7 +80,16 @@ pub fn spawn(
     let handle = PriceAlertMonitorHandle::new(tx);
 
     tokio::spawn(async move {
-        run_loop(db, config, api_key, email_service, notification_manager, rx).await;
+        run_loop(
+            db,
+            config,
+            api_key,
+            email_service,
+            notification_manager,
+            market_stream,
+            rx,
+        )
+        .await;
     });
 
     handle
@@ -90,6 +101,7 @@ async fn run_loop(
     api_key: String,
     email_service: EmailService,
     notification_manager: crate::services::notification::NotificationManager,
+    market_stream: MarketStream,
     mut rx: mpsc::Receiver<PriceAlertMonitorCommand>,
 ) {
     let mut backoff = Duration::from_secs(1);
@@ -102,6 +114,7 @@ async fn run_loop(
             &api_key,
             &email_service,
             &notification_manager,
+            &market_stream,
             &mut rx,
         )
         .await
@@ -125,6 +138,7 @@ async fn connect_and_run(
     api_key: &str,
     email_service: &EmailService,
     notification_manager: &crate::services::notification::NotificationManager,
+    market_stream: &MarketStream,
     rx: &mut mpsc::Receiver<PriceAlertMonitorCommand>,
 ) -> Result<(), String> {
     let base = config.finnhub_websocket_url.trim_end_matches('/');
@@ -164,7 +178,7 @@ async fn connect_and_run(
                 let msg = msg.map_err(|e| format!("websocket receive error: {e}"))?;
                 match msg {
                     Message::Text(text) => {
-                        handle_text_message(db, email_service, notification_manager, &text).await;
+                        handle_text_message(db, email_service, notification_manager, market_stream, &text).await;
                     }
                     Message::Ping(payload) => {
                         write
@@ -191,7 +205,18 @@ where
     let instruments = PriceAlertService::active_instruments(db)
         .await
         .map_err(|e| e.message.clone())?;
-    let desired: HashSet<String> = instruments.into_iter().collect();
+    let watchlist = crate::models::workspace_watchlist::Entity::find()
+        .all(db)
+        .await
+        .map_err(|e| format!("db error: {e}"))?;
+    let mut desired: HashSet<String> = instruments.into_iter().collect();
+    for item in watchlist {
+        if let Some(symbol) = MarketDataService::finnhub_symbol(&item.symbol) {
+            desired.insert(symbol.to_string());
+        } else {
+            desired.insert(item.symbol.to_uppercase());
+        }
+    }
 
     let to_remove: Vec<String> = subscribed.difference(&desired).cloned().collect();
     for symbol in to_remove {
@@ -220,6 +245,7 @@ async fn handle_text_message(
     db: &DatabaseConnection,
     email_service: &EmailService,
     notification_manager: &crate::services::notification::NotificationManager,
+    market_stream: &MarketStream,
     text: &str,
 ) {
     let parsed: FinnhubWsMessage = match serde_json::from_str(text) {
@@ -245,6 +271,10 @@ async fn handle_text_message(
         }
 
         let symbol = trade.s.trim().to_uppercase();
+        market_stream.publish(&symbol, trade.p).await;
+        if let Some(pair) = MarketDataService::workspace_pair(&symbol) {
+            market_stream.publish(pair, trade.p).await;
+        }
         let claimed = match PriceAlertService::claim_triggered_for_price(db, &symbol, current_price)
             .await
         {

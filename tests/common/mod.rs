@@ -92,6 +92,7 @@ pub async fn setup() -> Option<(axum::Router, sea_orm::DatabaseConnection)> {
         economic_calendar_service: EconomicCalendarService::new(&config),
         price_alert_monitor:
             aurexai_backend::services::price_alert_monitor::PriceAlertMonitorHandle::noop(),
+        market_stream: aurexai_backend::services::market_stream::MarketStream::new(),
     };
 
     Some((create_router(state), db))

@@ -136,6 +136,14 @@ pub struct CandlePointResponse {
 }
 
 #[derive(Debug, Serialize, ToSchema)]
+pub struct InstrumentSearchItem {
+    pub symbol: String,
+    pub description: String,
+    pub display_symbol: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
 pub struct OverviewResponse {
     pub total_signals: u64,
     pub active_signals: u64,
