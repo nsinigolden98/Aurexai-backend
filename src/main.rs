@@ -8,7 +8,6 @@ use aurexai_backend::{app::AppState, config::Config, db, services};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
-    
 
     tracing_subscriber::registry()
         .with(
