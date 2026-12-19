@@ -56,7 +56,7 @@ type DataContextValue = {
 const DataContext = createContext<DataContextValue | null>(null);
 
 export function DemoDataProvider({ children }: { children: ReactNode }) {
-  const { admin } = useAdminAuth();
+  const { admin, mfaPending } = useAdminAuth();
   const [datasets, setDatasets] = useState<Record<string, RecordItem[]>>({});
   const [toasts, setToasts] = useState<DataContextValue['toasts']>([]);
 
@@ -69,7 +69,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!admin) return;
+    if (!admin || mfaPending || admin.id === 'pending') return;
     let cancelled = false;
     Promise.all(
       Object.entries(DATASETS).map(async ([key, config]) => {
@@ -86,7 +86,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [admin?.id]);
+  }, [admin?.id, mfaPending]);
 
   const setRows = (key: string, rows: RecordItem[]) => {
     setDatasets((current) => ({ ...current, [key]: rows }));

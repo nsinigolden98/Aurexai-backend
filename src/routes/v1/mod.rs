@@ -19,6 +19,6 @@ pub fn router() -> Router<AppState> {
         .nest("/admin", admin::router())
         .nest("/notifications/", notifications::router())
         .nest("/support/", support::router())
-        .nest("/analysis/", analysis::router())
+        .nest("/analysis/", an  alysis::router())
         .nest("/workspace/", workspace::router())
 }

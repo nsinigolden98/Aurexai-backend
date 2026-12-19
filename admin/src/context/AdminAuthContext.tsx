@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -52,9 +53,15 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [mfaPending, setMfaPending] = useState(false);
   const [pendingEmail, setPendingEmail] = useState('');
   const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const pendingRef = useRef(false);
+
+  useEffect(() => {
+    pendingRef.current = mfaPending;
+  }, [mfaPending]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      if (pendingRef.current) return;
       setAdmin(null);
       setSessionUser(null);
       setMfaPending(false);
